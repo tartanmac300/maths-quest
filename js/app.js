@@ -4,7 +4,7 @@
 const KEY='mathsquest-v1';
 const newProf=id=>{const L=id==='lucy';return{id,name:L?'Lucy':'Tom',theme:L?'magic':'football',colour:L?'#7B4FE0':'#7A1F3D',team:'Kelpie Rovers',tower:'Moon Tower',sets:L?1:2,ttMax:L?10:12,div:!L,calm:false,autoRead:false,
  pts:0,streak:0,lastDay:'',missions:0,sprints:0,warmups:0,topics:{},tt:{},mission:{},stickers:[],badges:[],log:[],focus:'',
- subject:'maths',sp:{},eStart:L?0:4,eSets:L?1:2,emission:{},eWarmups:0,eBadges:[],efocus:'',games:0}};
+ subject:'maths',sp:{},eStart:L?0:4,eSets:L?1:2,emission:{},eWarmups:0,eBadges:[],efocus:'',games:0,tokens:0,tokDay:'',tokToday:0,hs:{},arcadePlays:0}};
 const defaults=()=>({v:1,profiles:{lucy:newProf('lucy'),tom:newProf('tom')},current:'',parent:{pin:'',endpoint:'',lock:''},queue:[],sent:0,lastSent:0,sendErr:'',dev:Math.random().toString(36).slice(2,8)});
 let D=defaults();
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw),d=defaults();D=Object.assign(d,o);D.parent=Object.assign(d.parent,o.parent||{});
@@ -96,7 +96,7 @@ function next(){if(SP.check){const c=SP.cs,ok=SP.phase==='right';
 function finishCheck(){const st=stat(SP.tid);st.placed=true;st.level=Math.max(1,SP.cs.best);st.run=0;st.miss=0;SP.placedAt=st.level;wrapUp()}
 function finish(){P.pts+=20;SP.pts+=20;wrapUp()}
 function wrapUp(){markActive();P.sprints++;const s=subjOf(SP.tid),m=missionFor(s);if(SP.tid===m.topic)m.sp=true;
- const perfect=!SP.check&&SP.results.every(r=>r==='ok');if(perfect){SP.sticker=giveSticker('Perfect '+TV.sprint.toLowerCase())}
+ SP.token=earnToken();const perfect=!SP.check&&SP.results.every(r=>r==='ok');if(perfect){SP.sticker=giveSticker('Perfect '+TV.sprint.toLowerCase())}
  save();go('done');if(perfect||SP.check)confetti();checkMission(s)}
 
 /* times-tables warm-up */
@@ -121,7 +121,7 @@ function warmNext(){clearTimeout(autoT);if(!W)return;W.i++;W.input='';W.phase='a
  if(W.i>=W.items.length){P.pts+=10;P.warmups++;markActive();mission().tt=true;
   for(let i=0;i<P.sets;i++)if(setDone(P,i)&&!P.badges.some(b=>b.i===i))P.badges.push({i,day:today()});
   if(P.sets<SETS.length&&setDone(P,P.sets-1)){W.unlocked=P.sets;P.sets++}
-  save();go('wdone');if(W.unlocked||W.right>=W.items.length*.8)confetti();checkMission('maths')}
+  W.token=earnToken();save();go('wdone');if(W.unlocked||W.right>=W.items.length*.8)confetti();checkMission('maths')}
  else{render();if(P.autoRead)say(W.items[W.i].prompt)}}
 
 /* ============ views ============ */
@@ -146,6 +146,7 @@ function vHome(){const s=P.subject==='english'?'english':'maths',m=missionFor(s)
  <h2>Word games</h2><div class="gtiles">${GAMES.map(g=>`<button class="tile gtile" data-act="game:${g.id}"><span class="tn">${esc(g.name[P.theme])}</span><span class="ts">${esc(g.blurb[P.theme])}${g.listen?' 🔊':''}</span></button>`).join('')}</div>
  <h2>My word lists</h2><button class="card ttcard" data-act="go:words"><div class="strip">${liveSets(P).slice(-3).map(i=>badgeSVG(P.theme,0,spSetDone(P,i),'List '+(i+1))).join('')}</div><div><div class="bignum">${spMastered(P)}<span> / ${liveWords(P).length}</span></div><div class="csoft small">words mastered · now on “${esc(SPELL_SETS[Math.min(SPELL_SETS.length-1,P.eStart+P.eSets-1)].n)}”</div></div></button>`;
  return topBar()+`<div class="hero"><h1>Hi, ${esc(P.name)}!</h1>${P.theme==='magic'?artMagic():artFootball(P.colour)}</div>${tabs}${missionCard}${body}
+ <h2>Arcade</h2><button class="card ttcard arcard" data-act="go:arcade"><div class="arcmini">ARCADE</div><div><div class="bignum">${P.tokens||0}<span> token${P.tokens===1?'':'s'}</span></div><div class="csoft small">${(P.tokens||0)?'Ready to play! Sum Storm, Times Invaders, Number Muncher, Word Storm':'Finish a set of questions to earn a token'}</div></div></button>
  <h2>${esc(TV.book)}</h2><button class="card ttcard" data-act="go:stickers"><div class="strip">${nStk?P.stickers.slice(-5).map(x=>stkSVG(x.th,x.k)).join(''):`<span class="csoft">Finish a daily mission to win your first ${TV.sticker}!</span>`}</div><div class="csoft small" style="margin-left:auto">${nStk} collected</div></button>
  <div class="row" style="margin-top:24px">${D.parent.lock?'':`<button class="ghost" data-act="go:pick">Switch player</button>`}<button class="ghost" data-act="go:settings">My settings</button><button class="ghost" data-act="pin">Grown-ups</button></div>`}
 function keypad(q){const ks=(q&&q.keys)||[];const keys=['7','8','9','⌫','4','5','6','C','1','2','3',ks[0]||'','',  '0',ks[1]||'',''];
@@ -175,7 +176,7 @@ function vDone(){const t=topicById(SP.tid),ok=SP.results.filter(r=>r==='ok').len
  return topBar()+`<div class="card"><h1 style="color:var(--ink)">${head}</h1><p>${sub}</p>
  ${SP.ups.length?`<p><b>Level up:</b> ${SP.ups.map(esc).join(', ')}</p>`:''}
  ${SP.sticker!=null?`<div class="row" style="align-items:center">${stkSVG(P.theme,SP.sticker).replace('<svg','<svg style="width:64px;height:64px"')}<span>New ${TV.sticker}: <b>${esc(STK[P.theme][SP.sticker][0])}</b></span></div>`:''}
- <div class="brk"><b class="ft" style="font-size:19px">Brain break</b><p id="brk" style="margin:4px 0 10px">${esc(pick(TV.breaks))}</p><button class="ghost" data-act="break">Start 1-minute timer</button></div>
+ ${tokenLine(SP.token)}<div class="brk"><b class="ft" style="font-size:19px">Brain break</b><p id="brk" style="margin:4px 0 10px">${esc(pick(TV.breaks))}</p><button class="ghost" data-act="break">Start 1-minute timer</button></div>
  ${m.tt&&m.sp?`<div class="fb good"><b>Today’s ${s==='english'?'English':'maths'} mission is complete!</b>Come back tomorrow to keep your ${P.streak}-day streak going.</div>`:''}
  ${nextBtn}<div class="row" style="margin-top:12px">${back('home','Home')}</div></div>`}
 function vWarm(){const it=W.items[W.i],tot=W.items.length;let fb='';
@@ -189,7 +190,7 @@ function vWarm(){const it=W.items[W.i],tot=W.items.length;let fb='';
 function vWdone(){const gained=mastered(P)-W.startM;return topBar()+`<div class="card"><h1 style="color:var(--ink)">${W.wrong===0?'Perfect '+TV.spells+'!':TV.warm+' done!'}</h1>
  <p><b>${W.right}</b> right${W.fast?`, <b>${W.fast}</b> lightning fast`:''}.${gained>0?` <b>${gained}</b> more fact${gained===1?'':'s'} mastered.`:''}</p>
  ${W.unlocked?`<div class="fb good"><div class="row" style="align-items:center">${badgeSVG(P.theme,W.unlocked-1,true).replace('<svg','<svg style="width:64px;height:64px"')}<span><b>New ${TV.badge}!</b>You’ve mastered the ${SETS[W.unlocked-1].join(', ')} times tables. The ${SETS[W.unlocked].join(' and ')} ${TV.spells} are now unlocked!</span></div></div>`:''}
- <button class="big" data-act="${mission().sp?'go:home':'start:'+recommended('maths').id}">${mission().sp?'Back home':'Next: '+TV.sprint}</button><div class="row" style="margin-top:12px">${back('tables','See my '+TV.spells)}${back('home','Home')}</div></div>`}
+ ${tokenLine(W.token)}<button class="big" data-act="${mission().sp?'go:home':'start:'+recommended('maths').id}">${mission().sp?'Back home':'Next: '+TV.sprint}</button><div class="row" style="margin-top:12px">${back('tables','See my '+TV.spells)}${back('home','Home')}</div></div>`}
 function ttGrid(Pr,interactive){const cols=Pr.ttMax;let h=`<div class="ttgrid" style="grid-template-columns:repeat(${cols+1},minmax(0,1fr))"><span class="gh">×</span>`+Array.from({length:cols},(_,i)=>`<span class="gh">${i+1}</span>`).join('');
  SETS.forEach((s,si)=>s.forEach(t=>{const lk=si>=Pr.sets;h+=`<span class="gh">${t}</span>`;for(let n=1;n<=cols;n++){const b=boxOf(Pr,tKey(t,n)),st=b>=0?`background:${BOXCOL[b]}`:'';h+=interactive&&!lk?`<button class="gc" data-act="fact:${t}:${n}" style="${st}" aria-label="${t} times ${n}">${b>=3?t*n:''}</button>`:`<span class="gc${lk?' lock':''}" style="${st}"></span>`}}));
  return h+'</div>'}
@@ -213,6 +214,7 @@ function vPin(){const has=!!D.parent.pin&&D.parent.pin!=='*';return `<div class=
  <div class="pad" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button data-act="pk:${k}">${k}</button>`).join('')}</div></div>`}
 
 /* ============ grown-ups page ============ */
+const tokCapFor=()=>D.parent.tokenCap==null?3:D.parent.tokenCap;
 const ENG_TAGS=new Set(Object.keys(ETAGS));
 function insights(Pr,subj){const out={weak:[],strong:[],untried:[],patterns:[],extra:[]},L=subj==='english'?ETOPICS:TOPICS;
  L.forEach(t=>{const st=Pr.topics[t.id];if(!st||!st.att){out.untried.push(t.name);return}const h=st.hist.slice(-12),rate=h.length?h.reduce((s,x)=>s+x,0)/h.length:0,sn=t.steps[st.level-1].n;
@@ -252,8 +254,10 @@ function vParent(){const Pr=D.profiles[ptab];
   <p class="csoft small" style="margin-top:-4px">Use these when you hear what the class is doing. The topic becomes that subject’s daily mission (today too, if today’s isn’t done yet) until you change it back, and is marked “Top pick”.</p>
   <label for="ttmax">Times tables go up to</label><select id="ttmax" data-chg="ttmax"><option value="10" ${Pr.ttMax===10?'selected':''}>× 10</option><option value="12" ${Pr.ttMax===12?'selected':''}>× 12</option></select>
   <label for="estart">Spelling starts from</label><select id="estart" data-chg="estart">${SPELL_SETS.map((s,i)=>`<option value="${i}" ${Pr.eStart===i?'selected':''}>List ${i+1}: ${esc(s.n)} (${s.lv} Level)</option>`).join('')}</select>
+  <label for="tokcap">Arcade tokens a day (on this tablet)</label><select id="tokcap" data-chg="tokcap">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${tokCapFor()===n?'selected':''}>${n===0?'Arcade off':n}</option>`).join('')}</select>
+  <p class="csoft small" style="margin-top:-4px">A token is earned for each finished set (warm-up, topic or spelling), up to this many a day. One token = one arcade game of a few minutes. ${esc(Pr.name)} has ${Pr.tokens||0} now.</p>
   <div class="toggle"><span><b>Division facts in warm-ups</b><br><span class="csoft small">Adds “24 ÷ 4” style questions once a fact is known</span></span><button class="sw" role="switch" aria-checked="${!!Pr.div}" aria-label="Division facts" data-act="pdiv"></button></div>
-  <div class="row" style="margin-top:12px">${Pr.sets<SETS.length?`<button class="ghost" data-act="unlock">Unlock the ${SETS[Pr.sets].join(' and ')} tables now</button>`:''}${Pr.eStart+Pr.eSets<SPELL_SETS.length?`<button class="ghost" data-act="eunlock">Unlock the next word list now</button>`:''}<button class="ghost" data-act="recheck">Redo all starting checks</button>
+  <div class="row" style="margin-top:12px">${Pr.sets<SETS.length?`<button class="ghost" data-act="unlock">Unlock the ${SETS[Pr.sets].join(' and ')} tables now</button>`:''}${Pr.eStart+Pr.eSets<SPELL_SETS.length?`<button class="ghost" data-act="eunlock">Unlock the next word list now</button>`:''}<button class="ghost" data-act="ptoken">Give ${esc(Pr.name)} 1 arcade token</button><button class="ghost" data-act="recheck">Redo all starting checks</button>
   <button class="ghost" data-act="preset" style="color:var(--miss)">${confirmReset===ptab?'Tap again to erase '+esc(Pr.name)+'’s progress':'Reset '+esc(Pr.name)+'’s progress'}</button></div></div>
  <h2>Summary to copy</h2><textarea id="sumtxt" rows="12" readonly>${esc(summaryText(Pr))}</textarea><button class="ghost" data-act="copy:sumtxt">Copy summary</button>
  <h2>Reports to your Google Sheet</h2><div class="card"><p>${link}</p>
@@ -266,14 +270,14 @@ function vParent(){const Pr=D.profiles[ptab];
  <h2>This tablet</h2><div class="card"><label for="lock">Who uses this tablet?</label><select id="lock" data-chg="lock"><option value="">Both (show “Who’s playing?”)</option><option value="lucy" ${D.parent.lock==='lucy'?'selected':''}>Only Lucy</option><option value="tom" ${D.parent.lock==='tom'?'selected':''}>Only Tom</option></select>
   <p class="csoft small">Each tablet keeps its own progress. ${storageOK?'':'<b>Warning: this browser is not saving progress.</b>'}</p><button class="ghost" data-act="newpin">Change PIN</button></div>`}
 const VIEWS={pick:vPick,home:vHome,sprint:vSprint,done:vDone,warm:vWarm,wdone:vWdone,tables:vTables,stickers:vStickers,settings:vSettings,pin:vPin,parent:vParent,
- vol:vVol,spell:vSpell,sdone:vSdone,words:vWords,games:vGames,game:vGame,gdone:vGdone};
+ vol:vVol,spell:vSpell,sdone:vSdone,words:vWords,games:vGames,game:vGame,gdone:vGdone,arcade:vArcade,play:vPlay,initials:vInitials,hof:vHof,over:vOver};
 function render(){applyTheme();const V=VIEWS[view]||vPick;
  if(!P&&!['pick','pin','parent'].includes(view))view='pick';document.getElementById('app').innerHTML=(V===vPick||!P&&V!==vPin&&V!==vParent?vPick:V)()}
 
 /* ============ input ============ */
 function press(k){if(view==='warm'){if(!W||W.phase!=='ans')return;if(k==='⌫')W.input=W.input.slice(0,-1);else if(k==='C')W.input='';else if(/^\d$/.test(k)&&W.input.length<4)W.input+=k;const el=document.getElementById('inp');if(el)el.textContent=W.input;return}
  if(!SP||!(SP.phase==='ans'||SP.phase==='retry'))return;if(k==='⌫')SP.input=SP.input.slice(0,-1);else if(k==='C')SP.input='';else if(SP.input.length<9)SP.input+=k;const el=document.getElementById('inp');if(el)el.textContent=SP.input}
-function typeLetter(c){let o=null,max=20;if(view==='spell'&&SW&&SW.phase==='ans')o=SW;else if(view==='game'&&G&&G.phase==='ans'&&(G.id==='duel'||G.id==='lock')){o=G;if(G.id==='lock')max=G.word.length}if(!o)return;
+function typeLetter(c){if(arcadeTypeLetter(c))return;let o=null,max=20;if(view==='spell'&&SW&&SW.phase==='ans')o=SW;else if(view==='game'&&G&&G.phase==='ans'&&(G.id==='duel'||G.id==='lock')){o=G;if(G.id==='lock')max=G.word.length}if(!o)return;
  if(c==='back')o.input=o.input.slice(0,-1);else if(o.input.length<max)o.input+=c;if(view==='game'&&G.id==='lock')return render();const el=document.getElementById('inp');if(el)el.textContent=o.input}
 function pinKey(k){if(k==='C'){pinBuf='';pinMsg=''}else if(k==='⌫')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=k;
  if(pinBuf.length===4){if(!D.parent.pin||D.parent.pin==='*'){D.parent.pin=pinBuf;save();pinBuf='';pinMsg='';ptab=P?P.id:'lucy';return go('parent')}
@@ -284,6 +288,7 @@ function csv(){const H=['Timestamp','Child','Mode','Topic','Step','Question','An
  rows.sort((a,b)=>a[0]<b[0]?-1:1);return [H,...rows].map(r=>r.map(q).join(',')).join('\n')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,arg=a.slice(a.indexOf(':')+1);
  if(a!=='preset')confirmReset='';
+ if(arcadeAct(a,arg))return;
  if(a.startsWith('key:'))return press(arg);
  if(a.startsWith('kb:'))return typeLetter(arg);
  if(a.startsWith('pk:'))return pinKey(arg);
@@ -323,7 +328,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'hearw':return speakWord(SW.items[SW.i]);
   case'hearg':return speakWord(G.words[G.i]);
   case'voltest':return say('Can you hear me? Great! You are ready to go.');
-  case'volgo':{const n=VOL;VOL=null;if(n==='spellgo')return spellGo();if(n==='duelgo')return duelGo();return go('home')}
+  case'volgo':{const n=VOL;VOL=null;if(n==='spellgo')return spellGo();if(n==='duelgo')return duelGo();if(n&&n.indexOf('arcgo:')===0)return beginArcade(n.slice(6));return go('home')}
   case'gcheck':return G.id==='duel'?duelSubmit():G.id==='lock'?lockSubmit():G.id==='build'?buildSubmit():null;
   case'gnext':return gameNext();
   case'lclue':G.showClue=true;return render();
@@ -335,6 +340,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'pdiv':{const Pr=D.profiles[ptab];Pr.div=!Pr.div;save();return render()}
   case'unlock':{const Pr=D.profiles[ptab];if(Pr.sets<SETS.length)Pr.sets++;save();toast('Unlocked');return render()}
   case'eunlock':{const Pr=D.profiles[ptab];if(Pr.eStart+Pr.eSets<SPELL_SETS.length)Pr.eSets++;save();toast('Next word list unlocked');return render()}
+  case'ptoken':{const Pr=D.profiles[ptab];Pr.tokens=(Pr.tokens||0)+1;save();toast(`${Pr.name} now has ${Pr.tokens} token${Pr.tokens===1?'':'s'}`);return render()}
   case'recheck':{const Pr=D.profiles[ptab];Object.values(Pr.topics).forEach(s=>s.placed=false);save();toast('Each topic will start with a quick check again');return render()}
   case'preset':{if(confirmReset!==ptab){confirmReset=ptab;return render()}confirmReset='';const old=D.profiles[ptab];const np=newProf(ptab);['theme','colour','team','tower','calm','autoRead'].forEach(k=>np[k]=old[k]);D.profiles[ptab]=np;if(P&&P.id===ptab)P=np;save();toast('Progress reset');return render()}
   case'saveep':{const v=document.getElementById('ep').value.trim();if(v&&v.slice(0,8)!=='https:\/\/'){toast('The address must start with https:\/\/');return}D.parent.endpoint=v;save();toast('Saved');flush();return render()}
@@ -346,8 +352,8 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');i
  if(k==='focus'){Pr.focus=el.value;if(Pr.mission&&Pr.mission.day===today()&&!Pr.mission.sp)Pr.mission.topic=Pr.focus}
  if(k==='efocus'){Pr.efocus=el.value;if(Pr.emission&&Pr.emission.day===today()&&!Pr.emission.sp)Pr.emission.topic=Pr.efocus}
  if(k==='estart'){const v=+el.value;Pr.eStart=v;Pr.eSets=1}
- if(k==='ttmax')Pr.ttMax=+el.value;if(k==='lock')D.parent.lock=el.value;save();render()});
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key;
+ if(k==='tokcap')D.parent.tokenCap=+el.value;if(k==='ttmax')Pr.ttMax=+el.value;if(k==='lock')D.parent.lock=el.value;save();render()});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key;if(arcadeKey(e))return;
  if(view==='pin'){if(/^\d$/.test(k))pinKey(k);else if(k==='Backspace')pinKey('⌫');return}
  if(view==='spell'&&SW){if(SW.phase==='wrong'){if(k==='Enter'){e.preventDefault();spellNext()}return}if(/^[a-zA-Z]$/.test(k))typeLetter(k.toLowerCase());else if(k==='Backspace'){e.preventDefault();typeLetter('back')}else if(k==='Enter'){e.preventDefault();spellSubmit()}return}
  if(view==='game'&&G&&(G.id==='duel'||G.id==='lock')){if(G.phase!=='ans'){if(k==='Enter'&&G.id==='duel'){e.preventDefault();gameNext()}return}if(/^[a-zA-Z]$/.test(k))typeLetter(k.toLowerCase());else if(k==='Backspace'){e.preventDefault();typeLetter('back')}else if(k==='Enter'){e.preventDefault();G.id==='duel'?duelSubmit():lockSubmit()}return}
@@ -362,4 +368,4 @@ if(canSpeak)try{speechSynthesis.getVoices()}catch(e){}
 const startId=D.parent.lock||'';
 if(startId){P=D.profiles[startId];TV=TH[P.theme];view='home'}else view='pick';
 render();window.__mqStarted=true;flush();
-window.__MQ={TOPICS,ETOPICS,TH,setTV:v=>{TV=v},checkAns,speakable,TAGS,spellDiag,SPELL_SETS,PASSAGES,GRAM,st:()=>({SW,G,SP,W,view,P,D})};
+window.__MQ={TOPICS,ETOPICS,TH,setTV:v=>{TV=v},checkAns,speakable,TAGS,spellDiag,SPELL_SETS,PASSAGES,GRAM,st:()=>({SW,G,SP,W,view,P,D,AR})};

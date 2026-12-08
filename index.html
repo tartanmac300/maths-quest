@@ -7,7 +7,7 @@
 <title>Maths Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, playful, never babyish; one clear thing to do on every screen
    IDEA: Lucy's world is a night-time magic academy, Tom's a floodlit football club; same engine, two costumes
@@ -192,6 +192,50 @@ textarea{width:100%;font:inherit;font-size:14px;padding:12px;border-radius:12px;
 .stars{display:flex;gap:8px;margin:8px 0}.stars svg{width:52px;height:52px;fill:#ddd}.stars svg.on{fill:#F2C230}
 .psub{font-size:28px;border-top:3px solid var(--line);padding-top:16px;margin-top:32px}
 body.calm *{animation:none!important;transition:none!important}
+/* arcade */
+.arcade-page{--neon:#9EF0FF;--gold:#F7E26B;color:#E8F6FF}
+body:has(.arcade-page){background:#070716 radial-gradient(circle at 50% 0,#1B1446 0,#070716 600px) no-repeat}
+.arcade-page .ghost{color:#E8F6FF}
+.arch1{font-family:"Press Start 2P",ui-monospace,monospace;font-size:clamp(20px,5vw,30px);color:var(--gold);text-shadow:0 0 12px #FF9F1C,3px 3px 0 #C2185B;text-align:center;margin:10px 0 8px;line-height:1.3}
+.arcsub{text-align:center;color:#B9C7D9;font-size:15px;margin:0 0 12px}
+.cabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:8px}
+.cab{background:linear-gradient(#17173A,#0E0E26);border:3px solid #3D3D8F;border-radius:18px;padding:14px;box-shadow:0 0 18px #4D2BFF55 inset}
+.cabtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.cabname{font-family:"Press Start 2P",ui-monospace,monospace;font-size:13px;color:var(--neon);line-height:1.4}
+.cabbest{font-family:"Press Start 2P",ui-monospace,monospace;font-size:9px;color:var(--gold);white-space:nowrap}
+.cab p{font-size:14px;color:#C9D6E8;margin:0 0 10px}
+.arcplay{border:0;background:#FF2E7E;color:#fff;font:12px "Press Start 2P",ui-monospace,monospace;padding:14px 14px;border-radius:12px;box-shadow:0 4px 0 #8A0F43;min-height:48px}
+.arcplay[disabled]{opacity:.35}
+.arcplay.big2{display:block;margin:18px auto 0;font-size:16px;padding:16px 30px}
+.arcghost{border:2px solid #3D3D8F;background:transparent;color:var(--neon);font:10px "Press Start 2P",ui-monospace,monospace;padding:12px;border-radius:12px;min-height:48px}
+.arcghost.wide{display:block;width:100%;margin-top:14px}
+.tokchip svg{width:18px;height:18px}
+.gcan{display:block;margin:0 auto;height:min(64vh,calc(100vh - 330px));min-height:300px;aspect-ratio:2/3;max-width:100%;border-radius:14px;border:3px solid #3D3D8F;box-shadow:0 0 22px #4D2BFF66;touch-action:none;background:#000}
+.apad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:480px;margin:10px auto 0}
+.apad button,.aaim button,.adpad button{border:0;border-radius:12px;background:#22224F;color:#fff;font:600 24px Fredoka,sans-serif;min-height:58px;box-shadow:0 3px 0 #0B0B22}
+.aaim{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;max-width:420px;margin:10px auto 0}
+.adpad{display:grid;grid-template-columns:repeat(3,72px);gap:6px;justify-content:center;margin:10px auto 0}
+.adpad button{min-height:60px}
+.fire{background:#FF2E7E!important;font:12px "Press Start 2P",ui-monospace,monospace!important}
+.atip{text-align:center;font-size:13px;color:#9AA9C0;margin:6px 0 0}
+.play .kb{max-width:560px;margin-left:auto;margin-right:auto}.play .kb button{background:#22224F;color:#fff}
+.hear.arch{max-width:560px;margin:10px auto 6px;min-height:52px;font-size:20px;padding:10px}
+.play .big{max-width:560px;margin-left:auto;margin-right:auto}
+.ini{display:flex;gap:14px;justify-content:center;margin:12px 0}
+.inicol{display:flex;flex-direction:column;align-items:center;gap:6px}
+.inicol span{font:40px "Press Start 2P",ui-monospace,monospace;color:var(--gold);width:64px;text-align:center;border-bottom:4px solid var(--neon);padding-bottom:6px}
+.inicol button{border:0;background:#22224F;color:#fff;border-radius:10px;width:64px;height:48px;font-size:20px}
+.blink{animation:blink 1s steps(1) infinite}
+.hof{width:100%;max-width:440px;margin:0 auto;border-collapse:collapse;font:11px/1.2 "Press Start 2P",ui-monospace,monospace}
+.hof th{color:#FF2E7E;padding:8px 6px;text-align:left}.hof td{padding:7px 6px;color:#E8F6FF}.hof .n{text-align:right}
+.hof tr:nth-child(1) td{color:var(--gold)}.hof tr:nth-child(2) td{color:#C9D6E8}.hof tr:nth-child(3) td{color:#FF9F1C}
+.hof tr.me td{background:#FF2E7E;color:#fff}
+.hofh{font:12px "Press Start 2P",ui-monospace,monospace;color:var(--neon);text-align:center;margin:22px 0 8px}
+.bigscore{font:clamp(30px,9vw,52px) "Press Start 2P",ui-monospace,monospace;color:var(--gold);text-align:center;margin:8px 0 12px;text-shadow:0 0 14px #FF9F1C}
+.arcfb .arcbtn{background:#FF2E7E;color:#fff;margin-top:10px}
+.arcard{background:#0E0E26!important;color:#E8F6FF!important}.arcard .csoft{color:#B9C7D9!important}.arcard .bignum span{color:#B9C7D9}
+.arcmini{font:12px "Press Start 2P",ui-monospace,monospace;color:#F7E26B;text-shadow:2px 2px 0 #C2185B;padding:16px 10px;border:3px solid #3D3D8F;border-radius:12px;flex:none}
+
 @media(max-width:600px){.pt.stack thead{display:none}.pt.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.pt.stack td{border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start!important}.pt.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--soft);font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -210,6 +254,7 @@ setTimeout(function(){var a=document.getElementById('app');if(a&&!window.__mqSta
 <script src="js/maths.js"></script>
 <script src="js/english.js"></script>
 <script src="js/games.js"></script>
+<script src="js/arcade.js"></script>
 <script src="js/app.js"></script>
 <!-- END OF MATHS QUEST FILE -->
 </body>

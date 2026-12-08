@@ -40,7 +40,7 @@ function spellSubmit(){if(!SW||SW.phase!=='ans'||!SW.input)return;const w=SW.ite
  if(ok){SW.right++;P.pts+=3;SW.phase='right';save();render();autoT=setTimeout(spellNext,900)}
  else{SW.wrong++;SW.phase='wrong';SW.given=SW.input;if(!SW.re[w]){SW.re[w]=1;SW.items.splice(Math.min(SW.items.length,SW.i+3),0,w)}save();render()}}
 function spellNext(){clearTimeout(autoT);if(!SW)return;SW.i++;SW.input='';SW.phase='ans';SW.t0=Date.now();
- if(SW.i>=SW.items.length){P.pts+=10;P.eWarmups++;markActive();missionFor('english').tt=true;SW.unlocked=spCheckUnlock();save();go('sdone');if(SW.unlocked!=null||SW.right>=SW.items.length*.8)confetti();checkMission('english')}
+ if(SW.i>=SW.items.length){P.pts+=10;P.eWarmups++;markActive();missionFor('english').tt=true;SW.unlocked=spCheckUnlock();SW.token=earnToken();save();go('sdone');if(SW.unlocked!=null||SW.right>=SW.items.length*.8)confetti();checkMission('english')}
  else{render();const w=SW.items[SW.i];setTimeout(()=>{if(view==='spell')speakWord(w)},250)}}
 function diffHTML(given,word){const g=String(given).toLowerCase(),w=String(word);let out='';for(let i=0;i<w.length;i++)out+=`<span class="${g[i]&&g[i]===w[i].toLowerCase()?'':'dif'}">${esc(w[i])}</span>`;return out}
 function vSpell(){const w=SW.items[SW.i],tot=SW.items.length,info=wordInfo(w)||{sen:''};let fb='';
@@ -56,7 +56,7 @@ function vSpell(){const w=SW.items[SW.i],tot=SW.items.length,info=wordInfo(w)||{
 function vSdone(){const gained=spMastered(P)-SW.startM,m=missionFor('english');return topBar()+`<div class="card"><h1 style="color:var(--ink)">${SW.wrong===0?'Perfect spelling!':TV.eWarm+' done!'}</h1>
  <p><b>${SW.right}</b> spelled right.${gained>0?` <b>${gained}</b> more word${gained===1?'':'s'} mastered.`:''}</p>
  ${SW.unlocked!=null?`<div class="fb good"><b>New word list unlocked!</b>You’ve mastered “${esc(SPELL_SETS[SW.unlocked-1].n)}”. Next up: “${esc(SPELL_SETS[SW.unlocked].n)}”.</div>`:''}
- <button class="big" data-act="${m.sp?'go:home':'start:'+recommended('english').id}">${m.sp?'Back home':'Next: '+TV.sprint}</button><div class="row" style="margin-top:12px">${back('words','My word lists')}${back('home','Home')}</div></div>`}
+ ${tokenLine(SW.token)}<button class="big" data-act="${m.sp?'go:home':'start:'+recommended('english').id}">${m.sp?'Back home':'Next: '+TV.sprint}</button><div class="row" style="margin-top:12px">${back('words','My word lists')}${back('home','Home')}</div></div>`}
 function vWords(){const L=liveSets(P);
  return topBar(back())+`<h1>My word lists</h1><p class="soft">${spMastered(P)} of ${liveWords(P).length} words mastered. Tap a word to hear it (volume up!).</p>
  ${SPELL_SETS.map((s,i)=>{const lock=i>=P.eStart+P.eSets,past=i<P.eStart,done=spSetDone(P,i);return `<div class="card wlist${lock?' locked':''}"><div class="qhead"><b class="ft" style="font-size:19px;color:var(--ink)">${i+1}. ${esc(s.n)}</b><span>${lock?'Locked':done?'Mastered!':past?'Earlier list':`${s.words.filter(x=>spBox(P,x.w)>=3).length} / 10`}</span></div>
