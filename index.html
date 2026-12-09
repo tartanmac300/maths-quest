@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1F1546">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maths Quest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>Maths Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -238,6 +244,86 @@ body:has(.arcade-page){background:#070716 radial-gradient(circle at 50% 0,#1B144
 
 @media(max-width:600px){.pt.stack thead{display:none}.pt.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.pt.stack td{border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start!important}.pt.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--soft);font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== Starlight Lane (Lucy's magical street) ===== */
+body.lane{background:linear-gradient(180deg,#2A1A5E 0,#6B2F7E 420px,#9C3C7C 1000px,#B04A86 1800px,#A9447F 3000px) #A9447F;--hl:#FF8FC8;--on-hl:#3A0F2A}
+body.lane .chip{background:#0004}
+.coin{width:18px;height:18px;flex:none;vertical-align:-3px}
+.coinchip{color:#FFE9A8}
+.lnhero{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 6px 0 #0003}
+.lnhero .street{display:block;width:100%;height:auto}
+.lntitle{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(transparent,#2A1A5Ecc);color:#fff}
+.lntitle h1{margin:0;font-size:clamp(30px,7vw,44px);text-shadow:0 2px 0 #0005}.lntitle p{margin:0;opacity:.9;font-style:italic}
+.frow{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.frow.mini{justify-content:center;overflow:visible}.frow.mini .fr{width:30%;max-width:120px}
+.fcard{flex:0 0 150px;scroll-snap-align:start;border:0;background:var(--card);color:var(--ink);border-radius:20px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;box-shadow:0 4px 0 #0002}
+.fcard .fr{width:110px;height:110px}.fcard b{font-family:Fredoka,sans-serif;font-size:19px}
+.newf{justify-content:center;border:3px dashed #fff8;background:#ffffff26;color:#fff}.newf .csoft{color:#fde}.plus{font-size:44px;line-height:1;font-family:Fredoka}
+.ribbons{color:#E0C9F5;letter-spacing:2px;font-size:17px}.ribbons .on{color:#F2B01E;text-shadow:0 1px 0 #B8860B}
+.firstcard{text-align:center}.firstcard h3{font-size:24px;margin:6px 0}
+.specialcard{display:flex;align-items:center;gap:12px;margin-top:14px;background:#FFF0F7}
+.specialcard .ghost{margin-left:auto;color:var(--ink)}
+.shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.shopcard{border:0;background:var(--card);color:var(--ink);border-radius:18px;padding:8px 8px 12px;display:flex;flex-direction:column;gap:2px;text-align:center;box-shadow:0 4px 0 #0002;overflow:hidden}
+.shopcard svg{width:100%;height:auto;border-radius:12px;display:block;margin-bottom:6px}.shopcard b{font-family:Fredoka,sans-serif;font-size:17px;line-height:1.15}.shopcard .small{color:var(--soft)}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;font-size:36px;line-height:1;flex:none;border-radius:16px;background:#FFF0F7;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.ico svg{width:46px;height:46px}.ico.big{width:84px;height:84px;font-size:58px}.ico.big svg{width:72px;height:72px}
+.bagrow{display:flex;flex-wrap:wrap;gap:8px}.bagit{position:relative}.bagit b{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:#fff;border-radius:99px;font-size:12px;padding:1px 6px}
+.earncard{margin-top:16px;background:#FFF9EC}.earncard ul{margin:6px 0 0;padding-left:20px}
+.shophead{display:flex;gap:14px;align-items:center;margin-bottom:14px}.shophead>svg{width:120px;flex:none;border-radius:14px;box-shadow:0 4px 0 #0003}
+.shophead h1{font-size:clamp(26px,6vw,36px);color:#fff}
+.keeper{display:flex;align-items:flex-start;gap:8px}.kface{font-size:38px;line-height:1;flex:none}
+.bubble{background:#fff;color:#3A2150;border-radius:16px;padding:8px 12px;position:relative;font-size:15px;box-shadow:0 3px 0 #0002}
+.bubble:before{content:"";position:absolute;left:-7px;top:14px;border:7px solid transparent;border-right-color:#fff;border-left:0}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.icard{position:relative;border:0;background:var(--card);color:var(--ink);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;box-shadow:0 4px 0 #0002;min-height:170px}
+.icard b{font-family:Fredoka,sans-serif;font-size:16px;line-height:1.15}.icard.on{outline:4px solid var(--hl)}.icard:disabled{opacity:.5}
+.icard .tag{position:absolute;top:8px;left:8px;background:#F06AA8;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:2px 8px}
+.price{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:17px;margin-top:auto}.price.dear{color:#A06A8A}
+.fxrow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fx{display:inline-flex;gap:3px;align-items:center;border-radius:99px;padding:3px 9px;font-size:14px;font-weight:600}
+.fx.sm{padding:1px 6px;font-size:12px}.fx.up{background:#DCF5E8;color:#0F6B45}.fx.down{background:#FDE7E4;color:#A2342B}
+.selcard,.quizcard,.boughtcard{margin-top:6px;background:#FFF0F7}
+.selhead{display:flex;gap:14px;align-items:flex-start}.selhead h3{margin:0 0 4px;font-size:24px}.selcard .fxrow{justify-content:flex-start;margin:12px 0 8px}
+.lnhear{display:inline-flex;align-items:center;gap:6px;border:0;background:#0000000f;border-radius:99px;padding:6px 12px;margin-top:8px;font-weight:600;font-size:14px;min-height:40px}
+.lnhear svg{width:18px;height:18px}.lnhear.lnlight{background:#ffffff26;color:#fff}
+.qopts{margin-top:14px}.quizcard .bubble{flex:1}
+.boughtcard{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.boughtcard>div{flex:1;min-width:160px}
+.giverow{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.giveto{border:2px solid #F4B6D2;background:#fff;border-radius:16px;padding:6px;display:flex;flex-direction:column;align-items:center;font-weight:700;width:96px}
+.giveto .fr{width:74px;height:74px}.giveto:disabled{opacity:.45}
+.lane h2{text-shadow:0 2px 0 #0004}.lane .soft{color:#FBE3F2}
+.frhero{text-align:center;color:#fff;margin-bottom:12px}.frhero .fr.hero{width:min(300px,78vw);height:auto;display:block;margin:-6px auto 0}
+.frhero h1{margin:0}.frhero .soft{color:#FBDDF0}
+.bubble.big{display:inline-block;max-width:420px;font-size:18px;font-weight:600;padding:12px 16px}
+.bubble.big:before{left:50%;top:auto;bottom:-10px;margin-left:-8px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble.love{background:#FFE3F1}.bubble.love:before{border-top-color:#FFE3F1}.bubble.dis{background:#EFEAF6}.bubble.dis:before{border-top-color:#EFEAF6}
+.bob{animation:bob var(--spd,2.6s) ease-in-out infinite;transform-origin:50% 100%}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(1.01,.99)}}
+.react-love .frbody{animation:hop .5s ease-out 2}.react-dis .frbody{animation:shake .4s ease-in-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.twk{animation:twk 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes twk{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+.srow{display:grid;grid-template-columns:118px 1fr 34px 44px;align-items:center;gap:8px;margin-top:8px;font-size:15px}
+.sbar{height:14px;background:#EFE6F4;border-radius:99px;overflow:hidden}.sbar i{display:block;height:100%;border-radius:99px;transition:width 1.1s cubic-bezier(.3,1.4,.5,1)}
+.sval{text-align:right}.delta{font-weight:700;font-size:14px;animation:pop .6s ease-out}.delta.up{color:#0F8A55}.delta.down{color:#C0392F}
+@keyframes pop{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+.dreamcard{margin-top:14px;background:linear-gradient(135deg,#FFF9EC,#FFE9F4)}.dreamcard h3{margin:4px 0;font-size:22px}
+.need{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #0000000f;font-weight:600}.need.ok{color:var(--good)}
+.likes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:15px}
+.lk{background:#FFE3F1;border-radius:99px;padding:3px 10px;font-weight:600}.lk.no{background:#EFEAF6}.lk.q{background:#F3EEF8;color:#9A8FB0;min-width:30px;text-align:center}
+.wardrow{display:flex;flex-wrap:wrap;gap:10px}
+.wardit{border:3px solid transparent;background:var(--card);color:var(--ink);border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;font-size:13px;font-weight:600;box-shadow:0 3px 0 #0002}
+.wardit.on{border-color:var(--hl)}
+.igrid.give .icard{min-height:150px}
+.wowcard{text-align:center;background:linear-gradient(135deg,#FFF3C4,#FFD9EA);margin-bottom:14px}.wowcard h2{margin:0 0 4px}
+.bigstar{font-size:60px;line-height:1;color:#F2B01E;animation:hop .7s ease-out 3}
+.pierhead{display:flex;gap:14px;align-items:center;color:#fff;margin-bottom:12px}.pierhead>svg{width:120px;flex:none;border-radius:14px}
+.pierlist{display:grid;gap:12px}.piercard{display:flex;gap:12px;align-items:center}.piercard .fr{width:130px;height:130px;flex:none}.piercard h3{margin:0;font-size:24px}
+.shopcard.pier svg{background:#3A2168}
+.lanecard{background:linear-gradient(135deg,#FFE3F1,#E8DAFF)!important}.lanemini{display:flex;width:150px;flex:none}.lanemini .fr{width:56px;height:56px;margin-right:-8px}.lanemini .street{width:150px;border-radius:12px}
+.lanefb{display:flex;flex-direction:column;gap:2px;background:#FFE3F1!important;color:#5A1E44!important}.lanebtn{background:#F06AA8!important;color:#fff!important}
+@media (max-width:420px){.srow{grid-template-columns:100px 1fr 30px 40px;font-size:14px}.piercard{flex-direction:column;text-align:center}.shophead>svg,.pierhead>svg{width:90px}}
 </style>
 </head>
 <body data-th="pick">
@@ -255,6 +341,7 @@ setTimeout(function(){var a=document.getElementById('app');if(a&&!window.__mqSta
 <script src="js/english.js"></script>
 <script src="js/games.js"></script>
 <script src="js/arcade.js"></script>
+<script src="js/lane.js"></script>
 <script src="js/app.js"></script>
 <!-- END OF MATHS QUEST FILE -->
 </body>

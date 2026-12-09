@@ -11,9 +11,9 @@ const AW=360,AH=540,GROUND=462;
 
 /* ---------- tokens ---------- */
 const tokCap=()=>D.parent.tokenCap==null?3:D.parent.tokenCap;
-function earnToken(){const d=today();if(P.tokDay!==d){P.tokDay=d;P.tokToday=0}if(P.tokToday>=tokCap())return false;P.tokToday++;P.tokens=(P.tokens||0)+1;save();return true}
+function earnToken(){laneSetDone();const d=today();if(P.tokDay!==d){P.tokDay=d;P.tokToday=0}if(P.tokToday>=tokCap())return false;P.tokToday++;P.tokens=(P.tokens||0)+1;save();return true}
 const tokLeftToday=()=>{if(P.tokDay!==today())return tokCap();return Math.max(0,tokCap()-P.tokToday)};
-const tokenLine=got=>got?`<div class="fb good arcfb"><b>+1 arcade token!</b>You have ${P.tokens} token${P.tokens===1?'':'s'}.<button class="big arcbtn" data-act="go:arcade">Play the arcade</button></div>`:'';
+const tokenLine=got=>laneLine()+(got?`<div class="fb good arcfb"><b>+1 arcade token!</b>You have ${P.tokens} token${P.tokens===1?'':'s'}.<button class="big arcbtn" data-act="go:arcade">Play the arcade</button></div>`:'');
 const TOKSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#F2C230" stroke="#A7841C" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" font-weight="700" fill="#5A4208">A</text></svg>';
 
 /* ---------- high scores (top 10 per game, per child, on this tablet) ---------- */
@@ -32,9 +32,9 @@ function sfx(type){if(!AR||AR.mute)return;try{ACX=ACX||new (window.AudioContext|
 /* ---------- question sources ---------- */
 function factPick(){const F=liveFacts(P),w=F.map(k=>{const b=boxOf(P,k);return b<0?3:b<2?4:b<3?2:1});let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<F.length;i++){r-=w[i];if(r<=0)return F[i]}return F[0]}
 function factQ(){const [t,n]=factPick().split('-').map(Number);return Math.random()<.5?{q:`${n} × ${t}`,ans:t*n,t,n}:{q:`${t} × ${n}`,ans:t*n,t,n}}
-function mathQ(){if(Math.random()<.6)return factQ();const st=stat('addsub'),lv=Math.min(4,Math.max(1,st.placed?st.level:(P.id==='lucy'?1:2)));
+function mathQ(){if(Math.random()<.6)return factQ();const st=stat('addsub'),lv=Math.min(4,Math.max(1,st.placed?st.level:(youngKid()?1:2)));
  for(let k=0;k<8;k++){const g=topicById('addsub').steps[lv-1].g();if(typeof g.ans==='number'&&g.prompt.length<=11&&!g.prompt.includes('?'))return{q:g.prompt,ans:g.ans}}return factQ()}
-const slow=()=>P.id==='lucy'?.78:1;
+const slow=()=>youngKid()?.78:1;
 
 /* ---------- arcade state & loop ---------- */
 let AR=null,arcRaf=0,arcLast=0;
@@ -78,7 +78,7 @@ function arcDraw(){CTX=arcCanvas();if(!CTX)return;bg();({storm:stormDraw,invader
 const TOWX=[60,180,300];
 function stormInit(){Object.assign(AR,{mets:[],spawnT:1,cleared:0,towers:[1,1,1]})}
 function stormSpeed(){return (24+AR.wave*4)*slow()}
-function stormUpdate(dt){AR.spawnT-=dt;const maxM=Math.min(P.id==='lucy'?3:4,1+Math.ceil(AR.wave/2));
+function stormUpdate(dt){AR.spawnT-=dt;const maxM=Math.min(youngKid()?3:4,1+Math.ceil(AR.wave/2));
  if(AR.spawnT<=0&&AR.mets.length<maxM){const q=mathQ();let x;let k=0;do{x=55+Math.random()*(AW-110);k++}while(AR.mets.some(m=>Math.abs(m.x-x)<90&&m.y<120)&&k<12);
   AR.mets.push(Object.assign(q,{x,y:50,vy:stormSpeed()*(.85+Math.random()*.3),rot:Math.random()*6}));AR.spawnT=Math.max(1.4,4.4-AR.wave*.35)}
  AR.mets.forEach(m=>{m.y+=m.vy*dt;m.rot+=dt});
@@ -107,7 +107,7 @@ function stormDraw(){const c=CTX,m=P.theme==='magic';
 /* ========== 2. TIMES INVADERS (Space Invaders) ========== */
 const INV_BMP=['00100000100','00010001000','00111111100','01101110110','11111111111','10111111101','10100000101','00011011000'];
 function invInit(){Object.assign(AR,{cx:AW/2,tx:AW/2,bullet:null,fireQueued:false});invWave()}
-function invWave(){const rows=P.id==='lucy'&&AR.wave<3?2:3,cols=5,seen=new Set(),al=[];let k=0;
+function invWave(){const rows=youngKid()&&AR.wave<3?2:3,cols=5,seen=new Set(),al=[];let k=0;
  while(al.length<rows*cols&&k<400){k++;const f=factQ();if(seen.has(f.ans))continue;seen.add(f.ans);al.push(f)}
  AR.aliens=al.map((f,i)=>Object.assign(f,{c:i%cols,r:Math.floor(i/cols),alive:true,hit:0}));AR.ox=20;AR.oy=70;AR.dir=1;AR.stepT=0;invTarget()}
 function invTarget(){const alive=AR.aliens.filter(a=>a.alive);if(!alive.length){AR.score+=100*AR.wave;AR.wave++;sfx('wave');flash('WAVE '+AR.wave+'!','#9EF0FF',1.4);return invWave()}const front=alive.filter(a=>!alive.some(b=>b.c===a.c&&b.r>a.r));AR.target=pick(front)}
@@ -134,7 +134,7 @@ function invDraw(){const c=CTX;
 
 /* ========== 3. NUMBER MUNCHER (Pac-Man / Number Munchers) ========== */
 const MC=5,MR=6,MW=68,MH=62,MX=10,MY=66;
-function munRule(){const lv=AR.wave,L=P.id==='lucy';const tables=SETS.slice(0,P.sets).flat().filter(t=>t!==10||L);
+function munRule(){const lv=AR.wave,L=youngKid();const tables=SETS.slice(0,P.sets).flat().filter(t=>t!==10||L);
  const r=Math.random();
  if(L&&lv===1)return mkMult(pick([2,5,10]));
  if(r<.5)return mkMult(pick(tables.filter(t=>t>1)));
@@ -146,7 +146,7 @@ function mkMult(n){return{desc:`a multiple of ${n}`,title:`MULTIPLES OF ${n}`,ge
 function munInit(){munLevel()}
 function munLevel(){AR.rule=munRule();const n=MC*MR,okN=Math.round(n*.4),flags=shuffle(Array.from({length:n},(_,i)=>i<okN));
  AR.cells=flags.map(ok=>AR.rule.gen(ok)).map(c=>Object.assign(c,{done:false}));AR.px=2;AR.py=5;AR.inv=1.5;
- const ng=Math.min(P.id==='lucy'?2:3,1+Math.floor((AR.wave+1)/2));AR.ghosts=Array.from({length:ng},(_,i)=>({x:i%2?MC-1:0,y:0,t:-(2+i*1.5)}));flash(AR.rule.title,'#9EF0FF',1.6)}
+ const ng=Math.min(youngKid()?2:3,1+Math.floor((AR.wave+1)/2));AR.ghosts=Array.from({length:ng},(_,i)=>({x:i%2?MC-1:0,y:0,t:-(2+i*1.5)}));flash(AR.rule.title,'#9EF0FF',1.6)}
 function munUpdate(dt){if(AR.inv>0)AR.inv-=dt;const step=Math.max(.45,1.2-AR.wave*.08)/slow();
  AR.ghosts.forEach(g=>{g.t+=dt;if(g.t>=step){g.t=0;const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[g.x+dx,g.y+dy]).filter(([x,y])=>x>=0&&y>=0&&x<MC&&y<MR);
   const chase=Math.random()<.6;let pickd=chase?opts.sort((a,b)=>(Math.abs(a[0]-AR.px)+Math.abs(a[1]-AR.py))-(Math.abs(b[0]-AR.px)+Math.abs(b[1]-AR.py)))[0]:pick(opts);[g.x,g.y]=pickd}
@@ -166,7 +166,7 @@ function munDraw(){const c=CTX;txt(AR.rule.title,AW/2,50,10,'#9EF0FF');
 
 /* ========== 4. WORD STORM (spelling) ========== */
 function wordInit(){Object.assign(AR,{mets:[],spawnT:.8,cleared:0,towers:[1,1,1]})}
-function wordUpdate(dt){AR.spawnT-=dt;const maxM=AR.wave>=3&&P.id!=='lucy'?2:1;
+function wordUpdate(dt){AR.spawnT-=dt;const maxM=AR.wave>=3&&!youngKid()?2:1;
  if(AR.spawnT<=0&&AR.mets.length<maxM){const w=pick(pickWords(6)).toLowerCase(),x=80+Math.random()*(AW-160);AR.mets.push({w,x,y:56,vy:(13+AR.wave*2.2)*slow()});AR.spawnT=AR.mets.length?6:1.2;say(`${w}. ${(wordInfo(w)||{sen:''}).sen} ${w}.`)}
  AR.mets.forEach(m=>m.y+=m.vy*dt);const landed=AR.mets.filter(m=>m.y>=GROUND-14);AR.mets=AR.mets.filter(m=>m.y<GROUND-14);
  landed.forEach(m=>{boom(m.x,GROUND-8,'#FF7A00',26);sfx('boom');flash(`It’s spelled: ${m.w}`,'#FFD166',2.2);arcLog(`Spell “${m.w}”`,AR.input||'(missed)',m.w,false);AR.streak=0;AR.input='';let k=AR.towers.indexOf(1);if(k>=0)AR.towers[k]=0;AR.lives=AR.towers.filter(Boolean).length;if(AR.lives<=0)arcGameOver()})}

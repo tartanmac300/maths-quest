@@ -2,13 +2,17 @@
 
 /* ============ state ============ */
 const KEY='mathsquest-v1';
-const newProf=id=>{const L=id==='lucy';return{id,name:L?'Lucy':'Tom',theme:L?'magic':'football',colour:L?'#7B4FE0':'#7A1F3D',team:'Kelpie Rovers',tower:'Moon Tower',sets:L?1:2,ttMax:L?10:12,div:!L,calm:false,autoRead:false,
+/* children: Lucy and Mia (8, P4) share the younger settings; Tom (10, P5) the older. Mia only shows on a tablet set to her. */
+const KIDS={lucy:{name:'Lucy',young:true},tom:{name:'Tom',young:false},mia:{name:'Mia',young:true,own:true}};
+const KID_IDS=Object.keys(KIDS);
+const youngKid=p=>{p=p||P;return !!(p&&KIDS[p.id]&&KIDS[p.id].young)};
+const newProf=id=>{const L=KIDS[id].young;return{id,name:KIDS[id].name,theme:L?'magic':'football',colour:L?'#7B4FE0':'#7A1F3D',team:'Kelpie Rovers',tower:'Moon Tower',sets:L?1:2,ttMax:L?10:12,div:!L,calm:false,autoRead:false,
  pts:0,streak:0,lastDay:'',missions:0,sprints:0,warmups:0,topics:{},tt:{},mission:{},stickers:[],badges:[],log:[],focus:'',
- subject:'maths',sp:{},eStart:L?0:4,eSets:L?1:2,emission:{},eWarmups:0,eBadges:[],efocus:'',games:0,tokens:0,tokDay:'',tokToday:0,hs:{},arcadePlays:0}};
-const defaults=()=>({v:1,profiles:{lucy:newProf('lucy'),tom:newProf('tom')},current:'',parent:{pin:'',endpoint:'',lock:''},queue:[],sent:0,lastSent:0,sendErr:'',dev:Math.random().toString(36).slice(2,8)});
+ subject:'maths',sp:{},eStart:L?0:4,eSets:L?1:2,emission:{},eWarmups:0,eBadges:[],efocus:'',games:0,tokens:0,tokDay:'',tokToday:0,hs:{},arcadePlays:0,lane:{on:L,coins:0,earned:0,spent:0,bag:[],fr:{},gifts:0}}};
+const defaults=()=>({v:1,profiles:Object.fromEntries(KID_IDS.map(id=>[id,newProf(id)])),current:'',parent:{pin:'',endpoint:'',lock:''},queue:[],sent:0,lastSent:0,sendErr:'',dev:Math.random().toString(36).slice(2,8)});
 let D=defaults();
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw),d=defaults();D=Object.assign(d,o);D.parent=Object.assign(d.parent,o.parent||{});
- for(const id of ['lucy','tom'])D.profiles[id]=Object.assign(newProf(id),(o.profiles||{})[id]||{})}}catch(e){}
+ for(const id of KID_IDS)D.profiles[id]=Object.assign(newProf(id),(o.profiles||{})[id]||{})}}catch(e){}
 let storageOK=true;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){storageOK=false}}
 let P=null;
@@ -25,7 +29,7 @@ const DEFAULT_ENDPOINT='https:\/\/script.google.com/macros/s/AKfycbyAfGDE5KuHNWC
 const endpoint=()=>D.parent.endpoint||DEFAULT_ENDPOINT;
 const GS=(typeof google==='object'&&google&&google.script&&google.script.run)?google.script.run:null;
 let flushing=false,flushT=null;
-function logAns(o){const row={id:D.dev+'-'+Date.now().toString(36)+ri(100,999),ts:new Date().toISOString(),child:P.name,mode:o.mode,topic:o.topic,step:o.step||'',question:o.q,given:o.given,answer:o.ans,result:o.res,secs:Math.round(o.ms/100)/10,pattern:o.tag?TAGS[o.tag]||o.tag:'',device:D.dev};
+function logAns(o){laneEarn(o);const row={id:D.dev+'-'+Date.now().toString(36)+ri(100,999),ts:new Date().toISOString(),child:P.name,mode:o.mode,topic:o.topic,step:o.step||'',question:o.q,given:o.given,answer:o.ans,result:o.res,secs:Math.round(o.ms/100)/10,pattern:o.tag?TAGS[o.tag]||o.tag:'',device:D.dev};
  P.log.push({ts:row.ts,mode:o.mode,topic:o.topic,step:o.step||'',q:o.q,given:o.given,ans:o.ans,res:o.res,ms:o.ms,tag:o.tag||''});if(P.log.length>800)P.log.splice(0,P.log.length-800);
  D.queue.push(row);if(D.queue.length>5000)D.queue.splice(0,D.queue.length-5000);save();clearTimeout(flushT);flushT=setTimeout(flush,2500)}
 async function flush(){if(flushing||!D.queue.length||(!GS&&!endpoint()))return;if(/(^|\.)claude\.ai$|claudeusercontent|claude\.site/.test(location.hostname)&&!GS)return;if(navigator.onLine===false)return;flushing=true;const batch=D.queue.slice(0,100);
@@ -42,13 +46,13 @@ function speakable(s){return s.replace(/\?\/(\d+)/g,(m,b)=>FW[b]?`how many ${FW[
  .replace(/£(\d+)\.(\d\d)/g,(m,a,b)=>`${a} pound${a==='1'?'':'s'}${+b?' '+(+b):''}`).replace(/£(\d+)/g,(m,a)=>`${a} pound${a==='1'?'':'s'}`).replace(/(\d)p\b/g,'$1 pence')
  .replace(/(\d)\s?cm²/g,'$1 square centimetres').replace(/(\d)\s?cm\b/g,'$1 centimetres').replace(/(\d)\s?ml\b/g,'$1 millilitres').replace(/(\d)\s?kg\b/g,'$1 kilograms')
  .replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' take away ').replace(/\+/g,' plus ').replace(/=/g,' equals ').replace(/_{2,}/g,' blank ').replace(/(^|\s)\?(?=\s|$|\/)/g,'$1what').replace(/[’‘]/g,"'").replace(/[“”]/g,'')}
-function say(text){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakable(text));u.lang='en-GB';u.rate=P&&P.id==='lucy'?.85:.95;const v=speechSynthesis.getVoices().find(v=>/en-GB/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function say(text){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakable(text));u.lang='en-GB';u.rate=youngKid()?.85:.95;const v=speechSynthesis.getVoices().find(v=>/en-GB/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
 /* ============ app flow ============ */
 let view='pick',SP=null,W=null,breakT=null,autoT=null,toastT=null,factSel=null,pinBuf='',pinMsg='',ptab='lucy',confirmReset='';
 function applyTheme(){const th=view==='pick'||view==='pin'||view==='parent'?(view==='pick'?'pick':'parent'):P.theme;document.body.dataset.th=th;
- document.body.classList.toggle('calm',!!(P&&P.calm&&th===P.theme));
+ document.body.classList.toggle('lane',!!P&&LANE_VIEWS.includes(view)&&P.theme===document.body.dataset.th);document.body.classList.toggle('calm',!!(P&&P.calm&&th===P.theme));
  if(P&&th===P.theme){TV=TH[P.theme];document.body.style.setProperty('--acc',P.colour)}else document.body.style.removeProperty('--acc');
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='magic'?'#1F1546':th==='football'?'#1D7A3B':'#F3F0E8'}
 function setProfile(id){P=D.profiles[id];D.current=id;TV=TH[P.theme];save();go('home')}
@@ -59,11 +63,11 @@ function recommended(s){s=s||P.subject||'maths';const m=missionFor(s);if(m.topic
  let t=f&&topicById(f);if(!t)t=L.find(x=>!stat(x.id).placed);
  if(!t)t=[...L].sort((a,b)=>{const A=stat(a.id),B=stat(b.id),ra=A.hist.length?A.hist.reduce((s,x)=>s+x,0)/A.hist.length:0,rb=B.hist.length?B.hist.reduce((s,x)=>s+x,0)/B.hist.length:0;return(A.last<B.last?-1:A.last>B.last?1:0)||ra-rb})[0];
  m.topic=t.id;save();return t}
-function checkMission(s){const m=missionFor(s);if(m.tt&&m.sp&&!m.cheered){m.cheered=true;P.missions++;P.pts+=25;const k=giveSticker(`Daily ${s==='english'?'English':'maths'} mission`);save();setTimeout(()=>{confetti();toast(`${SUBJ[s].label} mission complete! New ${TV.sticker}: ${STK[P.theme][k][0]}`)},350)}}
+function checkMission(s){const m=missionFor(s);if(m.tt&&m.sp&&!m.cheered){m.cheered=true;P.missions++;P.pts+=25;laneMission();const k=giveSticker(`Daily ${s==='english'?'English':'maths'} mission`);save();setTimeout(()=>{confetti();toast(`${SUBJ[s].label} mission complete! New ${TV.sticker}: ${STK[P.theme][k][0]}`)},350)}}
 
 /* sprints and placement checks (both subjects) */
 function startSprint(tid){const st=stat(tid);P.subject=subjOf(tid);SP={tid,check:!st.placed,i:0,n:5,results:[],pts:0,ups:[],last:''};
- if(SP.check){SP.cs={step:P.id==='lucy'?1:2,misses:0,best:0,start:P.id==='lucy'?1:2};SP.n=0}nextQ();go('sprint')}
+ if(SP.check){SP.cs={step:youngKid()?1:2,misses:0,best:0,start:youngKid()?1:2};SP.n=0}nextQ();go('sprint')}
 function nextQ(){const t=topicById(SP.tid),lvl=SP.check?SP.cs.step:stat(SP.tid).level,step=t.steps[lvl-1];let q,k=0;do{q=step.g();k++}while(q.prompt===SP.last&&!q.visual&&k<6);
  Object.assign(SP,{q,lvl,tries:0,phase:'ans',input:'',note:'',wrongs:[],picked:null,ord:[],last:q.prompt,t0:Date.now()});if(P.autoRead)setTimeout(()=>say(fullSay(q)),250)}
 function fullSay(q){if(q.say)return q.say;let s=q.prompt+(q.sub?'. '+q.sub:'');if(q.type==='tap')s+='. The sentence is: '+q.words.join(' ');if(q.type==='mc'&&subjOf(SP.tid)==='english')s+='. Is it: '+q.options.join('? or ')+'?';return s}
@@ -100,7 +104,7 @@ function wrapUp(){markActive();P.sprints++;const s=subjOf(SP.tid),m=missionFor(s
  save();go('done');if(perfect||SP.check)confetti();checkMission(s)}
 
 /* times-tables warm-up */
-function buildWarm(){const N=P.id==='lucy'?12:15,today_=dayIdx(),F=liveFacts(P),newest=setFacts(P,P.sets-1),items=[];
+function buildWarm(){const N=youngKid()?12:15,today_=dayIdx(),F=liveFacts(P),newest=setFacts(P,P.sets-1),items=[];
  const unseen=shuffle(F.filter(k=>boxOf(P,k)<0)).sort((a,b)=>(newest.includes(b)?1:0)-(newest.includes(a)?1:0));
  const due=shuffle(F.filter(k=>{const x=P.tt[k];return x&&x.seen&&x.box<5&&x.due<=today_})).sort((a,b)=>P.tt[a].box-P.tt[b].box);
  const known=shuffle(F.filter(k=>boxOf(P,k)>=3));
@@ -125,11 +129,13 @@ function warmNext(){clearTimeout(autoT);if(!W)return;W.i++;W.input='';W.phase='a
  else{render();if(P.autoRead)say(W.items[W.i].prompt)}}
 
 /* ============ views ============ */
-const topBar=left=>`<div class="top">${left||`<div class="brand">${esc(P.theme==='football'?P.team:TV.school)}</div>`}<div class="chips"><span class="chip" title="Days in a row">${P.streak} day${P.streak===1?'':'s'}</span><span class="chip" title="${TV.pts}">${ptsIcon()} ${P.pts}</span></div></div>`;
+const topBar=left=>`<div class="top">${left||`<div class="brand">${esc(P.theme==='football'?P.team:TV.school)}</div>`}<div class="chips"><span class="chip" title="Days in a row">${P.streak} day${P.streak===1?'':'s'}</span><span class="chip" title="${TV.pts}">${ptsIcon()} ${P.pts}</span>${laneOn()?coinChip():''}</div></div>`;
 const back=(to,label)=>`<button class="ghost" data-act="go:${to||'home'}">${label||'Back'}</button>`;
+const pickIds=()=>KID_IDS.filter(id=>!KIDS[id].own||D.parent.lock===id||D.parent.show===id);
+const parentIds=()=>KID_IDS.filter(id=>!KIDS[id].own||D.parent.lock===id||D.parent.show===id||(D.profiles[id].log||[]).length);
 function vPick(){return `<div class="top"><div class="brand">Maths Quest</div><button class="ghost" data-act="pin" style="color:var(--ink)">Grown-ups</button></div>
  <h1>Who’s playing?</h1><p class="soft">Tap your name.</p>
- <div class="pick">${['lucy','tom'].map(id=>{const p=D.profiles[id],th=p.theme;return `<button class="pcard ${th}" data-act="who:${id}">${th==='magic'?artMagic():artFootball(p.colour)}<div class="pn">${esc(p.name)}</div><div class="ps">${th==='magic'?'Moonbright Academy':esc(p.team)}</div></button>`}).join('')}</div>`}
+ <div class="pick">${pickIds().map(id=>{const p=D.profiles[id],th=p.theme;return `<button class="pcard ${th}" data-act="who:${id}">${th==='magic'?artMagic():artFootball(p.colour)}<div class="pn">${esc(p.name)}</div><div class="ps">${th==='magic'?'Moonbright Academy':esc(p.team)}</div></button>`}).join('')}</div>`}
 function track(t){const st=stat(t.id);return `<div class="track">${t.steps.map((s,i)=>`<span class="seg ${!st.placed?'':i+1<st.level?'done':i+1===st.level?'cur':''}"></span>`).join('')}</div>`}
 const mstep=(ok,n,title,sub,act)=>`<div class="mstep${ok?' mdone':''}"><span class="mnum">${ok?'✓':n}</span><div class="mtxt"><b>${title}</b><span class="soft small">${sub}</span></div>${ok?'':`<button class="mbtn" data-act="${act}">Go</button>`}</div>`;
 const tilesHTML=(L,focus)=>`<div class="tiles">${L.map(t=>{const st=stat(t.id);return `<button class="tile" data-act="start:${t.id}">${focus===t.id?'<span class="tag">Top pick</span>':''}<span><span class="tn">${esc(t.name)}</span><br><span class="ts">${esc(t.sub[P.theme])}</span></span><span><span class="ts">${st.placed?'Level '+st.level+' of 6':'New: quick check'}</span>${track(t)}</span></button>`}).join('')}</div>`;
@@ -146,6 +152,7 @@ function vHome(){const s=P.subject==='english'?'english':'maths',m=missionFor(s)
  <h2>Word games</h2><div class="gtiles">${GAMES.map(g=>`<button class="tile gtile" data-act="game:${g.id}"><span class="tn">${esc(g.name[P.theme])}</span><span class="ts">${esc(g.blurb[P.theme])}${g.listen?' 🔊':''}</span></button>`).join('')}</div>
  <h2>My word lists</h2><button class="card ttcard" data-act="go:words"><div class="strip">${liveSets(P).slice(-3).map(i=>badgeSVG(P.theme,0,spSetDone(P,i),'List '+(i+1))).join('')}</div><div><div class="bignum">${spMastered(P)}<span> / ${liveWords(P).length}</span></div><div class="csoft small">words mastered · now on “${esc(SPELL_SETS[Math.min(SPELL_SETS.length-1,P.eStart+P.eSets-1)].n)}”</div></div></button>`;
  return topBar()+`<div class="hero"><h1>Hi, ${esc(P.name)}!</h1>${P.theme==='magic'?artMagic():artFootball(P.colour)}</div>${tabs}${missionCard}${body}
+ ${laneOn()?`<h2>Starlight Lane</h2><button class="card ttcard lanecard" data-act="go:lane"><div class="lanemini">${myFriends().length?myFriends().slice(0,3).map(f=>friendSVG(f,fst(f.id),{still:true})).join(''):streetSVG()}</div><div><div class="bignum">${L_().coins}<span> star coins</span></div><div class="csoft small">${myFriends().length?'Go shopping for your magical friends':'Choose your first magical friend!'}</div></div></button>`:''}
  <h2>Arcade</h2><button class="card ttcard arcard" data-act="go:arcade"><div class="arcmini">ARCADE</div><div><div class="bignum">${P.tokens||0}<span> token${P.tokens===1?'':'s'}</span></div><div class="csoft small">${(P.tokens||0)?'Ready to play! Sum Storm, Times Invaders, Number Muncher, Word Storm':'Finish a set of questions to earn a token'}</div></div></button>
  <h2>${esc(TV.book)}</h2><button class="card ttcard" data-act="go:stickers"><div class="strip">${nStk?P.stickers.slice(-5).map(x=>stkSVG(x.th,x.k)).join(''):`<span class="csoft">Finish a daily mission to win your first ${TV.sticker}!</span>`}</div><div class="csoft small" style="margin-left:auto">${nStk} collected</div></button>
  <div class="row" style="margin-top:24px">${D.parent.lock?'':`<button class="ghost" data-act="go:pick">Switch player</button>`}<button class="ghost" data-act="go:settings">My settings</button><button class="ghost" data-act="pin">Grown-ups</button></div>`}
@@ -245,7 +252,7 @@ function vParent(){const Pr=D.profiles[ptab];
  const inArtifact=/claude/.test(location.hostname),link=GS?'<span class="status ok">Connected (served by Apps Script)</span>':inArtifact?'<span class="status wait">Not sending from a Claude artifact</span>':D.sent?'<span class="status ok">Sending to your Google Sheet</span>':'<span class="status wait">Ready to send to your Google Sheet</span>';
  const topicOpts=(L,cur)=>`<option value="">No preference (the app chooses)</option>${L.map(t=>`<option value="${t.id}" ${cur===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}`;
  return `<div class="top"><button class="ghost" data-act="pout">Done</button><div class="brand">Grown-ups</div></div>
- <div class="tabs">${['lucy','tom'].map(id=>`<button aria-pressed="${ptab===id}" data-act="ptab:${id}">${esc(D.profiles[id].name)}</button>`).join('')}</div>
+ <div class="tabs">${parentIds().map(id=>`<button aria-pressed="${ptab===id}" data-act="ptab:${id}">${esc(D.profiles[id].name)}</button>`).join('')}</div>
  <div class="card"><h2 style="margin-top:0">At a glance</h2><p>${Pr.missions} daily missions · ${Pr.sprints} topic sessions · ${Pr.warmups} tables warm-ups · ${Pr.eWarmups} spelling practices · ${Pr.games||0} word games · ${Pr.streak}-day streak · ${Pr.stickers.length} ${TH[Pr.theme].sticker}s.</p></div>
  ${subjSection(Pr,'maths')}${subjSection(Pr,'english')}
  <h2>Adjust ${esc(Pr.name)}’s practice</h2><div class="card">
@@ -256,8 +263,9 @@ function vParent(){const Pr=D.profiles[ptab];
   <label for="estart">Spelling starts from</label><select id="estart" data-chg="estart">${SPELL_SETS.map((s,i)=>`<option value="${i}" ${Pr.eStart===i?'selected':''}>List ${i+1}: ${esc(s.n)} (${s.lv} Level)</option>`).join('')}</select>
   <label for="tokcap">Arcade tokens a day (on this tablet)</label><select id="tokcap" data-chg="tokcap">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${tokCapFor()===n?'selected':''}>${n===0?'Arcade off':n}</option>`).join('')}</select>
   <p class="csoft small" style="margin-top:-4px">A token is earned for each finished set (warm-up, topic or spelling), up to this many a day. One token = one arcade game of a few minutes. ${esc(Pr.name)} has ${Pr.tokens||0} now.</p>
+  <div class="toggle"><span><b>Starlight Lane</b><br><span class="csoft small">Star coins for right answers, spent on magical friends. ${laneOn(Pr)?`${esc(Pr.name)} has ${Pr.lane.coins} coins (${Pr.lane.earned||0} earned, ${Pr.lane.spent||0} spent) and ${Object.keys(Pr.lane.fr||{}).length} friend${Object.keys(Pr.lane.fr||{}).length===1?'':'s'}.`:'Off for '+esc(Pr.name)+'.'}</span></span><button class="sw" role="switch" aria-checked="${laneOn(Pr)}" aria-label="Starlight Lane" data-act="plane"></button></div>
   <div class="toggle"><span><b>Division facts in warm-ups</b><br><span class="csoft small">Adds “24 ÷ 4” style questions once a fact is known</span></span><button class="sw" role="switch" aria-checked="${!!Pr.div}" aria-label="Division facts" data-act="pdiv"></button></div>
-  <div class="row" style="margin-top:12px">${Pr.sets<SETS.length?`<button class="ghost" data-act="unlock">Unlock the ${SETS[Pr.sets].join(' and ')} tables now</button>`:''}${Pr.eStart+Pr.eSets<SPELL_SETS.length?`<button class="ghost" data-act="eunlock">Unlock the next word list now</button>`:''}<button class="ghost" data-act="ptoken">Give ${esc(Pr.name)} 1 arcade token</button><button class="ghost" data-act="recheck">Redo all starting checks</button>
+  <div class="row" style="margin-top:12px">${Pr.sets<SETS.length?`<button class="ghost" data-act="unlock">Unlock the ${SETS[Pr.sets].join(' and ')} tables now</button>`:''}${Pr.eStart+Pr.eSets<SPELL_SETS.length?`<button class="ghost" data-act="eunlock">Unlock the next word list now</button>`:''}<button class="ghost" data-act="ptoken">Give ${esc(Pr.name)} 1 arcade token</button>${laneOn(Pr)?`<button class="ghost" data-act="pcoins">Give ${esc(Pr.name)} 20 star coins</button>`:''}<button class="ghost" data-act="recheck">Redo all starting checks</button>
   <button class="ghost" data-act="preset" style="color:var(--miss)">${confirmReset===ptab?'Tap again to erase '+esc(Pr.name)+'’s progress':'Reset '+esc(Pr.name)+'’s progress'}</button></div></div>
  <h2>Summary to copy</h2><textarea id="sumtxt" rows="12" readonly>${esc(summaryText(Pr))}</textarea><button class="ghost" data-act="copy:sumtxt">Copy summary</button>
  <h2>Reports to your Google Sheet</h2><div class="card"><p>${link}</p>
@@ -267,12 +275,12 @@ function vParent(){const Pr=D.profiles[ptab];
   <label for="ep">Different Apps Script web app address (leave blank to use the built-in one)</label><input type="url" id="ep" placeholder="https:\/\/script.google.com/macros/s/…/exec" value="${esc(D.parent.endpoint)}"><button class="ghost" data-act="saveep">Save address</button>`}
   <div class="row" style="margin-top:10px">${D.queue.length&&(GS||endpoint())&&!inArtifact?'<button class="ghost" data-act="sendnow">Send now</button>':''}<button class="ghost" data-act="csv">Copy all answers as CSV</button></div>
   <textarea id="csvtxt" rows="3" readonly style="display:none"></textarea></div>
- <h2>This tablet</h2><div class="card"><label for="lock">Who uses this tablet?</label><select id="lock" data-chg="lock"><option value="">Both (show “Who’s playing?”)</option><option value="lucy" ${D.parent.lock==='lucy'?'selected':''}>Only Lucy</option><option value="tom" ${D.parent.lock==='tom'?'selected':''}>Only Tom</option></select>
-  <p class="csoft small">Each tablet keeps its own progress. ${storageOK?'':'<b>Warning: this browser is not saving progress.</b>'}</p><button class="ghost" data-act="newpin">Change PIN</button></div>`}
+ <h2>This tablet</h2><div class="card"><label for="lock">Who uses this tablet?</label><select id="lock" data-chg="lock"><option value="">Anyone (show “Who’s playing?”)</option>${KID_IDS.map(id=>`<option value="${id}" ${D.parent.lock===id?'selected':''}>Only ${esc(KIDS[id].name)}</option>`).join('')}</select>
+  <p class="csoft small">Each tablet keeps its own progress. ${storageOK?'':'<b>Warning: this browser is not saving progress.</b>'}</p>${isIOS&&!standalone?'<p class="small" style="background:#FFF3C4;border-radius:12px;padding:10px 12px"><b>iPad or iPhone:</b> Safari can wipe saved progress if this page isn’t opened for 7 days. To keep it safe, tap the Share button, then <b>Add to Home Screen</b>, and always open Maths Quest from that icon.</p>':''}<button class="ghost" data-act="newpin">Change PIN</button></div>`}
 const VIEWS={pick:vPick,home:vHome,sprint:vSprint,done:vDone,warm:vWarm,wdone:vWdone,tables:vTables,stickers:vStickers,settings:vSettings,pin:vPin,parent:vParent,
- vol:vVol,spell:vSpell,sdone:vSdone,words:vWords,games:vGames,game:vGame,gdone:vGdone,arcade:vArcade,play:vPlay,initials:vInitials,hof:vHof,over:vOver};
+ vol:vVol,spell:vSpell,sdone:vSdone,words:vWords,games:vGames,game:vGame,gdone:vGdone,arcade:vArcade,play:vPlay,initials:vInitials,hof:vHof,over:vOver,lane:vLane,shop:vShop,friend:vFriend,pier:vPier};
 function render(){applyTheme();const V=VIEWS[view]||vPick;
- if(!P&&!['pick','pin','parent'].includes(view))view='pick';document.getElementById('app').innerHTML=(V===vPick||!P&&V!==vPin&&V!==vParent?vPick:V)()}
+ if(!P&&!['pick','pin','parent'].includes(view))view='pick';document.getElementById('app').innerHTML=(V===vPick||!P&&V!==vPin&&V!==vParent?vPick:V)();laneAfter()}
 
 /* ============ input ============ */
 function press(k){if(view==='warm'){if(!W||W.phase!=='ans')return;if(k==='⌫')W.input=W.input.slice(0,-1);else if(k==='C')W.input='';else if(/^\d$/.test(k)&&W.input.length<4)W.input+=k;const el=document.getElementById('inp');if(el)el.textContent=W.input;return}
@@ -284,11 +292,12 @@ function pinKey(k){if(k==='C'){pinBuf='';pinMsg=''}else if(k==='⌫')pinBuf=pinB
   if(pinBuf===D.parent.pin){pinBuf='';pinMsg='';ptab=P?P.id:'lucy';return go('parent')}pinBuf='';pinMsg='That’s not the PIN. Try again.'}render()}
 function copyText(txt,ok){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast(ok||'Copied'),()=>toast('Select the text and copy it'));else toast('Select the text and copy it')}
 function csv(){const H=['Timestamp','Child','Mode','Topic','Step','Question','Answer given','Correct answer','Result','Seconds','Mistake pattern'];const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
- const rows=[];['lucy','tom'].forEach(id=>{const p=D.profiles[id];p.log.forEach(r=>rows.push([r.ts,p.name,r.mode,r.topic,r.step,r.q,r.given,r.ans,r.res,Math.round(r.ms/100)/10,r.tag?TAGS[r.tag]||r.tag:'']))});
+ const rows=[];KID_IDS.forEach(id=>{const p=D.profiles[id];p.log.forEach(r=>rows.push([r.ts,p.name,r.mode,r.topic,r.step,r.q,r.given,r.ans,r.res,Math.round(r.ms/100)/10,r.tag?TAGS[r.tag]||r.tag:'']))});
  rows.sort((a,b)=>a[0]<b[0]?-1:1);return [H,...rows].map(r=>r.map(q).join(',')).join('\n')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,arg=a.slice(a.indexOf(':')+1);
  if(a!=='preset')confirmReset='';
  if(arcadeAct(a,arg))return;
+ if(laneAct(a,arg))return;
  if(a.startsWith('key:'))return press(arg);
  if(a.startsWith('kb:'))return typeLetter(arg);
  if(a.startsWith('pk:'))return pinKey(arg);
@@ -340,6 +349,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'pdiv':{const Pr=D.profiles[ptab];Pr.div=!Pr.div;save();return render()}
   case'unlock':{const Pr=D.profiles[ptab];if(Pr.sets<SETS.length)Pr.sets++;save();toast('Unlocked');return render()}
   case'eunlock':{const Pr=D.profiles[ptab];if(Pr.eStart+Pr.eSets<SPELL_SETS.length)Pr.eSets++;save();toast('Next word list unlocked');return render()}
+  case'plane':{const Pr=D.profiles[ptab];Pr.lane=Pr.lane||newProf(ptab).lane;Pr.lane.on=!Pr.lane.on;save();return render()}
+  case'pcoins':{const Pr=D.profiles[ptab];Pr.lane.coins+=20;Pr.lane.earned=(Pr.lane.earned||0)+20;save();toast(`${Pr.name} now has ${Pr.lane.coins} star coins`);return render()}
   case'ptoken':{const Pr=D.profiles[ptab];Pr.tokens=(Pr.tokens||0)+1;save();toast(`${Pr.name} now has ${Pr.tokens} token${Pr.tokens===1?'':'s'}`);return render()}
   case'recheck':{const Pr=D.profiles[ptab];Object.values(Pr.topics).forEach(s=>s.placed=false);save();toast('Each topic will start with a quick check again');return render()}
   case'preset':{if(confirmReset!==ptab){confirmReset=ptab;return render()}confirmReset='';const old=D.profiles[ptab];const np=newProf(ptab);['theme','colour','team','tower','calm','autoRead'].forEach(k=>np[k]=old[k]);D.profiles[ptab]=np;if(P&&P.id===ptab)P=np;save();toast('Progress reset');return render()}
@@ -365,7 +376,13 @@ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target
 if(canSpeak)try{speechSynthesis.getVoices()}catch(e){}
 
 /* start */
+try{const q=new URLSearchParams(location.search).get('child');if(q&&KIDS[q]&&!D.parent.lockSet){D.parent.lock=q;D.parent.lockSet=q;if(KIDS[q].own)D.parent.show=q;save()}}catch(e){}
+/* iPad and iPhone: Safari only allows speech after a tap, and may clear saved progress after 7 days unless the app is on the Home Screen */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+document.addEventListener('pointerdown',function unlockSpeech(){document.removeEventListener('pointerdown',unlockSpeech,true);if(canSpeak)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}},true);
 const startId=D.parent.lock||'';
 if(startId){P=D.profiles[startId];TV=TH[P.theme];view='home'}else view='pick';
 render();window.__mqStarted=true;flush();
-window.__MQ={TOPICS,ETOPICS,TH,setTV:v=>{TV=v},checkAns,speakable,TAGS,spellDiag,SPELL_SETS,PASSAGES,GRAM,st:()=>({SW,G,SP,W,view,P,D,AR})};
+window.__MQ={TOPICS,ETOPICS,TH,setTV:v=>{TV=v},checkAns,speakable,TAGS,spellDiag,SPELL_SETS,PASSAGES,GRAM,st:()=>({SW,G,SP,W,view,P,D,AR,LN})};

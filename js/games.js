@@ -33,7 +33,7 @@ function kbdHTML(colour){const rows=['qwertyuiop','asdfghjkl','zxcvbnm'];colour=
 
 /* ---------- spelling practice (the English warm-up) ---------- */
 let SW=null;
-function startSpell(){SW={items:pickWords(P.id==='lucy'?8:10),i:0,input:'',phase:'ans',t0:Date.now(),right:0,wrong:0,re:{},startM:spMastered(P)};needVolume('spellgo')}
+function startSpell(){SW={items:pickWords(youngKid()?8:10),i:0,input:'',phase:'ans',t0:Date.now(),right:0,wrong:0,re:{},startM:spMastered(P)};needVolume('spellgo')}
 function spellGo(){go('spell');const w=SW.items[0];setTimeout(()=>{if(view==='spell')speakWord(w)},350)}
 function spellSubmit(){if(!SW||SW.phase!=='ans'||!SW.input)return;const w=SW.items[SW.i],ok=sameWord(SW.input,w),ms=Date.now()-SW.t0;spRecord(w,ok,ms);
  const tag=ok?'':spellDiag(w,SW.input);logAns({mode:'spelling',topic:'English: Spelling',step:SPELL_SETS[(wordInfo(w)||{set:0}).set].n,q:`Spell “${w}”`,given:SW.input,ans:w,res:ok?'right':'wrong',ms,tag});
@@ -76,7 +76,7 @@ const gameName=id=>GAMES.find(g=>g.id===id).name[P.theme];
 let G=null;
 function startGame(id){if(id==='duel'){G={id,words:pickWords(8),i:0,input:'',phase:'ans',you:0,them:0,t0:0,log:[]};return needVolume('duelgo')}
  if(id==='lock'){const five=P.eStart+P.eSets>=5,[w,clue]=pick(five?LOCK5:LOCK4);G={id,word:w,clue,guesses:[],input:'',showClue:false,phase:'ans'}}
- if(id==='build'){const lv=stat('esent').level,pool=lv>=2||P.id!=='lucy'?ORDER2.concat(lv>=2?[]:ORDER1):ORDER1;G={id,qs:shuffle(pool).slice(0,5).map(orderQ),i:0,ord:[],tries:0,score:0,phase:'ans'}}
+ if(id==='build'){const lv=stat('esent').level,pool=lv>=2||!youngKid()?ORDER2.concat(lv>=2?[]:ORDER1):ORDER1;G={id,qs:shuffle(pool).slice(0,5).map(orderQ),i:0,ord:[],tries:0,score:0,phase:'ans'}}
  if(id==='hunt'){const lv=stat('egram').level,tags=lv>=6?['N','V','A','Av']:lv>=3?['N','V','A']:lv>=2?['N','V']:['N'];G={id,rounds:Array.from({length:5},()=>{const t=pick(tags);let s,k=0;do{s=pick(GRAM);k++}while(!s.some(x=>x.t===t)&&k<40);return{t,s}}),i:0,found:[],miss:0,totalMiss:0,score:0,phase:'ans'}}
  if(id==='mix'){const ws=pickWords(6,{maxLen:9});G={id,items:ws.map(w=>{let l;do{l=shuffle([...w.toLowerCase()])}while(l.join('')===w.toLowerCase()&&w.length>2);return{w,letters:l}}),i:0,picked:[],tries:0,score:0,phase:'ans'}}
  G.t0=Date.now();go('game')}
