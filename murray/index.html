@@ -176,6 +176,10 @@ details.found summary::before{content:"▸ ";font-weight:700}details[open].found
 .tile{border-left:5px solid var(--tc)}
 textarea{width:100%;font:inherit;font-size:.9rem;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px}
 @media (min-width:640px){.tiles{grid-template-columns:repeat(3,1fr)}.pad{max-width:420px;margin-left:auto;margin-right:auto}.answer{max-width:none}}
+.peek{border:1.5px dashed var(--ink);background:transparent;border-radius:10px;padding:4px 10px;font-weight:600;font-size:.85rem}
+.learn .lans{background:var(--hl);color:var(--on-hl);border-radius:10px;padding:0 10px}
+.ltip{text-align:center;font-size:1.05rem;font-weight:500}
+.lsteps{max-width:460px;margin:12px auto 4px;line-height:1.7}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -546,20 +550,30 @@ function tip(a,b){if(a>b)[a,b]=[b,a];
     7:n=>`× 7 is × 5 plus × 2: ${n*5} + ${n*2} = ${n*7}.`};
   for(const p of [10,2,5,11,9,4,3,8,12,6,7]){if(a===p)return t[p](b);if(b===p)return t[p](a)}
   return`${a} × ${b} = ${a*b}`}
-function buildWarmup(){const today=dayIndex(),items=[];
-  const unseen=shuffle(ALLFACTS.filter(k=>boxOf(k)<0));
+const ezOrder=k=>{const [a,b]=k.split('-').map(Number),e={10:0,2:1,5:2,11:3,3:4,4:5,9:6,6:7,12:8,8:9,7:10};return Math.min(e[a],e[b])*20+Math.max(e[a],e[b])};
+function pickFocus(){const F=(S.tt.focus||[]).filter(k=>boxOf(k)<3);
+  const cands=ALLFACTS.filter(k=>!F.includes(k)&&boxOf(k)>=0&&boxOf(k)<3).sort((x,y)=>(boxOf(x)-boxOf(y))||((S.tt.facts[y].wrong||0)-(S.tt.facts[x].wrong||0))||(ezOrder(x)-ezOrder(y)));
+  for(const k of cands){if(F.length>=3)break;F.push(k)}
+  if(F.length<3){for(const k of ALLFACTS.filter(k=>boxOf(k)<0).sort((x,y)=>ezOrder(x)-ezOrder(y))){if(F.length>=3)break;if(!F.includes(k))F.push(k)}}
+  S.tt.focus=F;return F}
+function mkItem(k,o){const [a,b]=k.split('-').map(Number);const f=S.tt.facts[k];
+  const div=!(o&&o.focus)&&f&&f.box>=3&&Math.random()<.25;let x=a,y=b;if(Math.random()<.5)[x,y]=[y,x];
+  return Object.assign(div?{k,a:x,b:y,div:true,prompt:`${x*y} ÷ ${x}`,ans:y}:{k,a:x,b:y,div:false,prompt:`${x} × ${y}`,ans:x*y},o||{})}
+function buildWarmup(){const today=dayIndex(),focus=pickFocus(),used=new Set(focus),rest=[];
+  const take=(arr,n)=>{for(const k of arr){if(n<=0)break;if(!used.has(k)){used.add(k);rest.push(k);n--}}};
   const due=shuffle(ALLFACTS.filter(k=>{const f=S.tt.facts[k];return f&&f.seen&&f.box<5&&f.due<=today})).sort((x,y)=>S.tt.facts[x].box-S.tt.facts[y].box);
-  const known=shuffle(ALLFACTS.filter(k=>boxOf(k)>=3));
-  const take=(arr,n)=>{for(const k of arr){if(items.length>=20||n<=0)break;if(!items.includes(k)){items.push(k);n--}}};
-  take(unseen,ttChecked()<20?12:6);take(due,16-items.length);take(known,4);
-  if(items.length<20){const rest=ALLFACTS.filter(k=>!items.includes(k)).sort((x,y)=>(boxOf(x)-boxOf(y))||Math.random()-.5);take(rest,20-items.length)}
-  return shuffle(items).map(k=>{const [a,b]=k.split('-').map(Number);const f=S.tt.facts[k];
-    const div=f&&f.box>=2&&Math.random()<.25;let x=a,y=b;if(Math.random()<.5)[x,y]=[y,x];
-    return div?{k,a:x,b:y,div:true,prompt:`${x*y} ÷ ${x}`,ans:y}:{k,a:x,b:y,div:false,prompt:`${x} × ${y}`,ans:x*y}})}
+  take(due,6);take(shuffle(ALLFACTS.filter(k=>boxOf(k)<0)),ttChecked()<40?4:2);take(shuffle(ALLFACTS.filter(k=>boxOf(k)>=3)),3);
+  if(rest.length<11)take(ALLFACTS.filter(k=>!used.has(k)).sort((x,y)=>boxOf(x)-boxOf(y)),11-rest.length);
+  const others=shuffle(rest).map(k=>mkItem(k));
+  // each focus fact: straight after learning, then twice more, spread through the warm-up
+  const out=focus.map(k=>mkItem(k,{focus:true}));const n=others.length;
+  others.forEach((it,i)=>{out.push(it);focus.forEach((k,j)=>{if(i===Math.floor(n*(1+j*.15)/3)||i===Math.floor(n*(2+j*.15)/3))out.push(mkItem(k,{focus:true}))})});
+  return out}
 function ttRecord(item,ok,ms){const f=ttFact(item.k),today=dayIndex();f.seen++;
   if(ok){f.right++;f.ms.push(Math.min(ms,30000));if(f.ms.length>5)f.ms.shift();
-    if(f.seen===1)f.box=ms<3000?3:ms<6000?2:1;else if(ms<6000)f.box=Math.min(5,f.box+1);else if(f.box===0)f.box=1}
-  else{f.wrong++;f.box=Math.max(0,f.box-2)}
+    if(ms<3000){if(f.seen===1&&!item.focus)f.box=3;else if(f.upDay!==today){f.box=Math.min(5,f.box+1);f.upDay=today}}else if(ms<6000)f.box=Math.max(1,Math.min(2,f.box+1));else f.box=Math.max(1,Math.min(f.box,2))}
+  else if(item.peek){f.peek=(f.peek||0)+1;f.box=0}
+  else{f.wrong++;f.box=0}
   f.due=today+INTERVAL[f.box]}
 const BOXCOL=['#E8604C','#F2A541','#F5D547','#9BD67F','#3DB36B','#1E8F52'];
 function gridHTML(small){let h=`<div class="ttgrid${small?' small':''}" ${small?'aria-hidden="true"':'aria-label="Times tables grid"'}><span class="gh">×</span>`;
@@ -685,10 +699,14 @@ async function explain(){const sample=await samplePromise;if(!sample){aiOff=true
     else SP.ai={text:(e&&e.code==='rate_limited')?'Claude is busy right now. Try again in a minute.':'Couldn’t reach Claude just now. The worked answer above shows the method.',busy:false};render()}}
 
 /* ---------- warm-up ---------- */
-function startWarm(){clearInterval(breakTimer);W={items:buildWarmup(),i:0,input:'',phase:'ans',t0:Date.now(),right:0,wrong:0,fast:0,requeued:{},startGreen:ttMastered(),startChecked:ttChecked()};view='warm';render();window.scrollTo(0,0)}
+function startWarm(){clearInterval(breakTimer);W={items:buildWarmup(),learn:(S.tt.focus||[]).slice(),li:0,i:0,input:'',t0:Date.now(),right:0,wrong:0,fast:0,requeued:{},startGreen:ttMastered(),startChecked:ttChecked()};W.phase=W.learn.length?'learn':'ans';view='warm';render();window.scrollTo(0,0)}
 function warmSubmit(){if(!W||W.phase!=='ans'||!W.input)return;const it=W.items[W.i],v=parseNum(W.input),ms=Date.now()-W.t0,ok=v===it.ans;
   ttRecord(it,ok,ms);report({mode:'tables',topic:'Times tables',step:`${Math.min(it.a,it.b)} × ${Math.max(it.a,it.b)}`,q:it.prompt,given:W.input,ans:String(it.ans),res:ok?'right':'wrong',ms});if(ok){W.right++;S.xp+=1;if(ms<3000)W.fast++;W.phase='right';W.ms=ms;save();render();clearTimeout(autoTimer);autoTimer=setTimeout(warmNext,ms<3000?550:750)}
   else{W.wrong++;W.phase='wrong';W.given=W.input;if(!W.requeued[it.k]){W.requeued[it.k]=1;const pos=Math.min(W.items.length,W.i+3+ri(0,2));W.items.splice(pos,0,Object.assign({},it,{retry:true}))}save();render()}}
+function warmLearn(){if(!W||W.phase!=='learn')return;W.li++;if(W.li>=W.learn.length){W.phase='ans';W.t0=Date.now()}render()}
+function warmPeek(){if(!W||W.phase!=='ans')return;const it=W.items[W.i],ms=Date.now()-W.t0;it.peek=true;
+  ttRecord(it,false,ms);report({mode:'tables',topic:'Times tables',step:`${Math.min(it.a,it.b)} × ${Math.max(it.a,it.b)}`,q:it.prompt,given:'(peeked)',ans:String(it.ans),res:'peek',ms});
+  W.peeks=(W.peeks||0)+1;W.phase='peek';W.given='';if(!W.requeued[it.k]){W.requeued[it.k]=1;const pos=Math.min(W.items.length,W.i+3+ri(0,2));W.items.splice(pos,0,Object.assign({},it,{retry:true,peek:false}))}save();render()}
 function warmNext(){clearTimeout(autoTimer);if(!W)return;W.i++;W.input='';W.phase='ans';W.t0=Date.now();
   if(W.i>=W.items.length){S.xp+=10;S.tt.sessions++;markActive();mission().tt=true;save();view='wdone';render();window.scrollTo(0,0);if(W.right>=W.items.length*.8)confetti();checkMission()}else render()}
 
@@ -724,23 +742,32 @@ function tileHTML(t){const st=stat(t.id);return `<button class="tile" data-act="
 function vTables(){const mastered=ttMastered(),checked=ttChecked();let sel='';
   if(factSel){const [a,b]=factSel,bx=boxOf(fkey(a,b));sel=`<div class="fb hint"><b>${a} × ${b} = ${a*b}</b>${esc(tip(a,b))}<br><span class="muted small">${bx<0?'Not checked yet':bx>=3?'Mastered':'Still learning'}</span></div>`}
   return topBar('<button class="ghost" data-act="home">Back</button>')+`<h1>My times tables</h1>
-  <p class="muted">${mastered} of 66 facts mastered. Each square is one fact, so 3 × 4 and 4 × 3 share a colour. Tap a square for a tip.</p>
+  ${(S.tt.focus||[]).length?`<div class="fb hint"><b>Learning now</b>${S.tt.focus.map(k=>{const [a,b]=k.split('-').map(Number);return `${a} × ${b} = ${a*b}`}).join(' · ')}</div>`:''}
+  <p class="muted">${mastered} of 66 facts mastered. Green means you knew it in under 3 seconds. Each square is one fact, so 3 × 4 and 4 × 3 share a colour. Tap a square for a tip.</p>
   <div class="panel">${gridHTML(false)}
   <div class="legend small"><span><i style="background:var(--key)"></i>Not checked</span><span><i style="background:${BOXCOL[0]}"></i>Tricky</span><span><i style="background:${BOXCOL[2]}"></i>Getting there</span><span><i style="background:${BOXCOL[4]}"></i>Mastered</span></div></div>
   ${sel}<button class="big" data-act="warm">${mission().tt?'Do another warm-up':'Start today’s warm-up'}</button>
   ${checked<66?`<p class="muted small">The first few warm-ups also check facts you haven’t tried yet, so the grid fills in as you go.</p>`:''}`}
-function vWarm(){const it=W.items[W.i],tot=W.items.length,pct=Math.round(W.i/tot*100);let fb='';
+function vWarm(){if(W.phase==='learn'){const k=W.learn[W.li],[a,b]=k.split('-').map(Number),f=S.tt.facts[k];
+    return `<div class="top"><button class="ghost" data-act="home">Stop</button><div class="chips"><span class="chip">Learn ${W.li+1} of ${W.learn.length}</span><span class="chip">⭐ ${S.xp}</span></div></div>
+    <div class="panel warm learn"><div class="qtopic"><span>Today’s facts to learn</span><span>${f&&f.seen?'Still learning':'New fact'}</span></div>
+    <div class="wq">${a} × ${b} = <span class="lans">${a*b}</span></div><p class="ltip">${esc(tip(a,b))}</p>
+    <ol class="lsteps"><li>Say it out loud 3 times: “${a} times ${b} is ${a*b}”.</li><li>Close your eyes and say it once more.</li><li>Press the button. It will hide, and you’ll be asked straight away.</li></ol>
+    <button class="big" data-act="wlearn">${W.li+1<W.learn.length?'Got it, next fact':'Got them, start the warm-up'}</button></div>`}
+  const it=W.items[W.i],tot=W.items.length,pct=Math.round(W.i/tot*100);let fb='';
   if(W.phase==='right')fb=`<div class="wfb good">${W.ms<3000?'⚡ Lightning fast!':'✓ Correct'}</div>`;
+  if(W.phase==='peek'){const [a,b]=[it.a,it.b];fb=`<div class="fb hint"><b>${it.div?`${it.a*it.b} ÷ ${it.a} = ${it.b}`:`${a} × ${b} = ${a*b}`}</b>${esc(tip(a,b))}<br><span class="small">Good call peeking instead of counting. Say it out loud once. It will come back in a moment.</span></div><button class="big" data-act="wnext">Got it</button>`}
   if(W.phase==='wrong'){const [a,b]=[it.a,it.b];fb=`<div class="fb sol"><b>${it.div?`${it.a*it.b} ÷ ${it.a} = ${it.b}`:`${a} × ${b} = ${a*b}`}</b>${esc(tip(a,b))}<br><span class="small">This one will come back in a moment.</span></div><button class="big" data-act="wnext">Got it</button>`}
   return `<div class="top"><button class="ghost" data-act="home">Stop</button><div class="chips"><span class="chip">${Math.min(W.i+1,tot)} of ${tot}</span><span class="chip">⭐ ${S.xp}</span></div></div>
   <div class="wbar"><i style="width:${pct}%"></i></div>
-  <div class="panel warm"><div class="qtopic"><span>Times tables warm-up${it.retry?' · second look':''}</span><span>Type and press Enter</span></div>
+  <div class="panel warm"><div class="qtopic"><span>Times tables warm-up${it.focus?' · today’s fact':it.retry?' · second look':''}</span><span>${W.phase==='ans'?'<button class="peek" data-act="wpeek">Don’t know it? Peek</button>':''}</span></div>
   <div class="wq">${it.prompt}</div>
-  <div class="answer wans ${W.phase==='right'?'isok':W.phase==='wrong'?'isno':''}"><span>${esc(W.phase==='wrong'?W.given:W.input)}</span>${W.phase==='ans'?'<span class="caret"></span>':''}</div>
+  <div class="answer wans ${W.phase==='right'?'isok':W.phase==='wrong'?'isno':''}"><span>${esc(W.phase==='wrong'?W.given:W.phase==='peek'?'?':W.input)}</span>${W.phase==='ans'?'<span class="caret"></span>':''}</div>
   ${fb}${W.phase==='ans'?padHTML(null,'wcheck'):''}</div>`}
 function vWdone(){const gained=ttMastered()-W.startGreen,newly=ttChecked()-W.startChecked;
-  return topBar()+`<div class="panel hero"><h1>${W.wrong===0?'Perfect warm-up!':'Warm-up done!'}</h1>
+  return topBar()+`<div class="panel hero"><h1>${W.wrong===0&&!W.peeks?'Perfect warm-up!':'Warm-up done!'}</h1>
   <p><b>${W.right}</b> right${W.fast?`, <b>${W.fast}</b> of them lightning fast ⚡`:''}. ${gained>0?`<b>${gained}</b> more fact${gained===1?'':'s'} turned green.`:''}${newly>0?` ${newly} new fact${newly===1?'':'s'} checked.`:''}</p>
+  ${(S.tt.focus||[]).length?`<p class="small">Learning now: <b>${S.tt.focus.map(k=>{const [a,b]=k.split('-');return `${a} × ${b}`}).join(', ')}</b>. A fact turns green once you answer it in under 3 seconds, so it’s remembered, not worked out.</p>`:''}
   ${gridHTML(true)}<div class="muted small" style="margin-top:8px">${ttMastered()} of 66 facts mastered</div>
   <button class="big" data-act="${mission().sp?'home':'start:'+recommendedB4().id}">${mission().sp?'Back to home':'Next: Block 4 sprint'}</button>
   <div class="row" style="margin-top:12px"><button class="ghost" data-act="tables">See my grid</button><button class="ghost" data-act="home">Home</button></div></div>`}
@@ -839,6 +866,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case'check':return submit(SP.input);
     case'wcheck':return warmSubmit();
     case'wnext':return warmNext();
+    case'wlearn':return warmLearn();
+    case'wpeek':return warmPeek();
     case'warm':return startWarm();
     case'next':return next();
     case'mixed':return startSprint('mixed');
@@ -860,7 +889,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
       breakTimer=setInterval(()=>{s--;b.textContent=`0:${p2(s)}`;if(s<=0){clearInterval(breakTimer);b.textContent='Break done!';if(el)el.textContent='Ready for the next one?'}},1000);return}
   }});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;const k=e.key;
-  if(view==='warm'&&W){if(W.phase==='wrong'){if(k==='Enter'){e.preventDefault();warmNext()}return}
+  if(view==='warm'&&W){if(W.phase==='learn'){if(k==='Enter'){e.preventDefault();warmLearn()}return}
+    if(W.phase==='peek'){if(k==='Enter'){e.preventDefault();warmNext()}return}
+    if(k==='?'||k==='p'||k==='P'){warmPeek();return}
+    if(W.phase==='wrong'){if(k==='Enter'){e.preventDefault();warmNext()}return}
     if(/^[0-9]$/.test(k))press(k);else if(k==='Backspace'){e.preventDefault();press('⌫')}else if(k==='Enter'){e.preventDefault();warmSubmit()}return}
   if(view!=='sprint'||!SP)return;const q=SP.q;
   if(SP.phase==='right'||SP.phase==='reveal'){if(k==='Enter'){e.preventDefault();next()}return}
