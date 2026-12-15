@@ -40,7 +40,7 @@ function spellSubmit(){if(!SW||SW.phase!=='ans'||!SW.input)return;const w=SW.ite
  if(ok){SW.right++;P.pts+=3;SW.phase='right';save();render();autoT=setTimeout(spellNext,900)}
  else{SW.wrong++;SW.phase='wrong';SW.given=SW.input;if(!SW.re[w]){SW.re[w]=1;SW.items.splice(Math.min(SW.items.length,SW.i+3),0,w)}save();render()}}
 function spellNext(){clearTimeout(autoT);if(!SW)return;SW.i++;SW.input='';SW.phase='ans';SW.t0=Date.now();
- if(SW.i>=SW.items.length){P.pts+=10;P.eWarmups++;markActive();missionFor('english').tt=true;SW.unlocked=spCheckUnlock();SW.token=earnToken();save();go('sdone');if(SW.unlocked!=null||SW.right>=SW.items.length*.8)confetti();checkMission('english')}
+ if(SW.i>=SW.items.length){P.pts+=engX2()?20:10;P.eWarmups++;markActive();missionFor('english').tt=true;SW.unlocked=spCheckUnlock();SW.token=earnToken(engX2()?2:1);save();go('sdone');if(SW.unlocked!=null||SW.right>=SW.items.length*.8)confetti();checkMission('english')}
  else{render();const w=SW.items[SW.i];setTimeout(()=>{if(view==='spell')speakWord(w)},250)}}
 function diffHTML(given,word){const g=String(given).toLowerCase(),w=String(word);let out='';for(let i=0;i<w.length;i++)out+=`<span class="${g[i]&&g[i]===w[i].toLowerCase()?'':'dif'}">${esc(w[i])}</span>`;return out}
 function vSpell(){const w=SW.items[SW.i],tot=SW.items.length,info=wordInfo(w)||{sen:''};let fb='';

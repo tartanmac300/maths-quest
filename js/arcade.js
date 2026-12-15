@@ -11,9 +11,10 @@ const AW=360,AH=540,GROUND=462;
 
 /* ---------- tokens ---------- */
 const tokCap=()=>D.parent.tokenCap==null?3:D.parent.tokenCap;
-function earnToken(){laneSetDone();const d=today();if(P.tokDay!==d){P.tokDay=d;P.tokToday=0}if(P.tokToday>=tokCap())return false;P.tokToday++;P.tokens=(P.tokens||0)+1;save();return true}
+const engX2=()=>!!(KIDS[D.current]||{}).engX2;
+function earnToken(n){n=n||1;laneSetDone();const d=today();if(P.tokDay!==d){P.tokDay=d;P.tokToday=0}if(P.tokToday>=tokCap())return 0;P.tokToday++;P.tokens=(P.tokens||0)+n;save();return n}
 const tokLeftToday=()=>{if(P.tokDay!==today())return tokCap();return Math.max(0,tokCap()-P.tokToday)};
-const tokenLine=got=>laneLine()+(got?`<div class="fb good arcfb"><b>+1 arcade token!</b>You have ${P.tokens} token${P.tokens===1?'':'s'}.<button class="big arcbtn" data-act="go:arcade">Play the arcade</button></div>`:'');
+const tokenLine=got=>laneLine()+(got?`<div class="fb good arcfb"><b>+${got} arcade token${got>1?'s':''}!${got>1?' Double for English!':''}</b>You have ${P.tokens} token${P.tokens===1?'':'s'}.<button class="big arcbtn" data-act="go:arcade">Play the arcade</button></div>`:'');
 const TOKSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#F2C230" stroke="#A7841C" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" font-weight="700" fill="#5A4208">A</text></svg>';
 
 /* ---------- high scores (top 10 per game, per child, on this tablet) ---------- */

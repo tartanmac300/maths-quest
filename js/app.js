@@ -3,7 +3,7 @@
 /* ============ state ============ */
 const KEY='mathsquest-v1';
 /* children: Lucy and Mia (8, P4) share the younger settings; Tom (10, P5) the older. Mia only shows on a tablet set to her. */
-const KIDS={lucy:{name:'Lucy',young:true},tom:{name:'Tom',young:false},mia:{name:'Mia',young:true,own:true}};
+const KIDS={lucy:{name:'Lucy',young:true},tom:{name:'Tom',young:false,engX2:true},mia:{name:'Mia',young:true,own:true}};
 const KID_IDS=Object.keys(KIDS);
 const youngKid=p=>{p=p||P;return !!(p&&KIDS[p.id]&&KIDS[p.id].young)};
 const newProf=id=>{const L=KIDS[id].young;return{id,name:KIDS[id].name,theme:L?'magic':'football',colour:L?'#7B4FE0':'#7A1F3D',team:'Kelpie Rovers',tower:'Moon Tower',sets:L?1:2,ttMax:L?10:12,div:!L,calm:false,autoRead:false,
@@ -100,7 +100,7 @@ function next(){if(SP.check){const c=SP.cs,ok=SP.phase==='right';
 function finishCheck(){const st=stat(SP.tid);st.placed=true;st.level=Math.max(1,SP.cs.best);st.run=0;st.miss=0;SP.placedAt=st.level;wrapUp()}
 function finish(){P.pts+=20;SP.pts+=20;wrapUp()}
 function wrapUp(){markActive();P.sprints++;const s=subjOf(SP.tid),m=missionFor(s);if(SP.tid===m.topic)m.sp=true;
- SP.token=earnToken();const perfect=!SP.check&&SP.results.every(r=>r==='ok');if(perfect){SP.sticker=giveSticker('Perfect '+TV.sprint.toLowerCase())}
+ const x2=s==='english'&&engX2();if(x2){P.pts+=SP.pts;SP.pts*=2;SP.x2=true}SP.token=earnToken(x2?2:1);const perfect=!SP.check&&SP.results.every(r=>r==='ok');if(perfect){SP.sticker=giveSticker('Perfect '+TV.sprint.toLowerCase())}
  save();go('done');if(perfect||SP.check)confetti();checkMission(s)}
 
 /* times-tables warm-up */
@@ -178,7 +178,7 @@ function vSprint(){const q=SP.q,t=topicById(SP.tid),answering=SP.phase==='ans'||
  ${!q.passage&&q.visual?`<div class="visual">${q.visual}</div>`:''}${answering?fb:''}${body}${answering?'':fb+`<button class="big" data-act="next">${SP.check?'Next':SP.i===SP.n-1?'Finish':'Next question'}</button>`}</div>`}
 function vDone(){const t=topicById(SP.tid),ok=SP.results.filter(r=>r==='ok').length,s=subjOf(SP.tid);let head,sub;
  if(SP.check){head='Check complete!';sub=`You’ll start ${esc(t.name)} at Level ${SP.placedAt}: ${esc(t.steps[SP.placedAt-1].n)}.`}
- else{head=ok===5?'Perfect '+TV.sprint.toLowerCase()+'!':ok>=3?'Great '+TV.sprint.toLowerCase()+'!':'Well done for sticking with it!';sub=`${ok} of 5 right first time. +${SP.pts} ${TV.pts}.`}
+ else{head=ok===5?'Perfect '+TV.sprint.toLowerCase()+'!':ok>=3?'Great '+TV.sprint.toLowerCase()+'!':'Well done for sticking with it!';sub=`${ok} of 5 right first time. +${SP.pts} ${TV.pts}${SP.x2?' (double for English!)':''}.`}
  const m=missionFor(s),nextBtn=!m.tt?(s==='maths'?`<button class="big" data-act="warm">Next: ${esc(TV.warm)}</button>`:`<button class="big" data-act="spell">Next: ${esc(TV.eWarm)} 🔊</button>`):`<button class="big" data-act="start:${SP.tid}">Another ${TV.sprint.toLowerCase()}</button>`;
  return topBar()+`<div class="card"><h1 style="color:var(--ink)">${head}</h1><p>${sub}</p>
  ${SP.ups.length?`<p><b>Level up:</b> ${SP.ups.map(esc).join(', ')}</p>`:''}

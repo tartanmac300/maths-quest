@@ -6,7 +6,7 @@
 <title>Maths Sprints</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#F2F6FB;--grid:#DDE7F3;--card:#FFFFFF;--ink:#17305E;--soft:#4F6389;--line:#C9D6E8;
@@ -191,6 +191,16 @@ textarea{width:100%;font:inherit;font-size:.9rem;padding:12px;border-radius:12px
 .vis .coin-cu{fill:#D08A52;stroke:#8A4F22;stroke-width:2}.vis .coin-ag{fill:#D5DAE1;stroke:#7C8594;stroke-width:2}.vis .coin-au{fill:#F2CF5B;stroke:#9A7A12;stroke-width:2}
 .vis .coin-t{fill:#1B1B1B;font:700 12px Lexend,sans-serif}
 .vis .clk{fill:var(--card);stroke:var(--ink);stroke-width:4}.vis .hand-h{stroke:var(--ink);stroke-width:6;stroke-linecap:round}.vis .hand-m{stroke:var(--tc,#2F6FDE);stroke-width:4;stroke-linecap:round}
+.arccard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;margin-top:14px;background:#0B1026;color:#F2F5FA;border-color:#0B1026}
+.arccard .muted{color:#B9C3DA}.arcicon{font-size:2rem}
+.arc-top{margin-bottom:14px}
+.arcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.arcgame{display:flex;flex-direction:column;gap:6px;text-align:left;background:#0B1026;color:#E7EEF9;border:3px solid var(--gc);border-radius:14px;padding:14px;min-height:150px}
+.arcgame[disabled]{opacity:.45;cursor:not-allowed}
+.arcgame .gname{font:14px "Press Start 2P",monospace;color:var(--gc);line-height:1.5}.arcgame .gbest{margin-top:auto;color:#FFCA3A}
+.gwrap{display:flex;justify-content:center}#gcv{width:min(100%,360px);height:auto;aspect-ratio:2/3;border-radius:12px;border:3px solid #0B1026;image-rendering:pixelated;touch-action:none}
+.ghost.on{background:var(--hl);color:var(--on-hl);border-color:var(--ink)}
+.arcfb .big{max-width:320px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -711,7 +721,7 @@ const dayStr=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const today=()=>dayStr(new Date());
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayStr(d)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const defaults=()=>({v:2,setup:false,name:'',interest:'',xp:0,streak:0,lastDay:'',sprintDay:'',sprintsToday:0,totalSprints:0,calm:false,topics:{},tt:{facts:{},sessions:0},mission:{day:'',tt:false,sp:false,cheered:false},updated:0});
+const defaults=()=>({v:2,setup:false,name:'',interest:'',xp:0,streak:0,lastDay:'',sprintDay:'',sprintsToday:0,totalSprints:0,calm:false,topics:{},tt:{facts:{},sessions:0},mission:{day:'',tt:false,sp:false,cheered:false},tokens:0,tokDay:'',tokToday:0,tokCap:null,hs:{},plays:0,updated:0});
 let S=defaults();
 function load(o){const d=defaults();S=Object.assign(d,o);S.tt=Object.assign(d.tt,o.tt||{});S.tt.facts=S.tt.facts||{};S.mission=Object.assign(d.mission,o.mission||{})}
 try{const raw=localStorage.getItem(KEY);if(raw)load(JSON.parse(raw))}catch(e){}
@@ -798,7 +808,7 @@ function record(ok){const st=stat(SP.tid),t=topicById(SP.tid);st.att++;st.last=t
   else{st.mastery=Math.max(0,st.mastery-6);st.run=0;st.miss++;if(st.miss>=2&&st.level>1){st.level--;st.miss=0}}
   SP.results.push(ok?(SP.tries===1?'ok':'so'):'no');save()}
 function next(){SP.i++;if(SP.i>=SP.n)finish();else{nextQ();render();window.scrollTo(0,0)}}
-function finish(){S.xp+=20;SP.xp+=20;const d=today();markActive();
+function finish(){S.xp+=20;SP.xp+=20;SP.tok=earnTok();const d=today();markActive();
   if(S.sprintDay!==d){S.sprintDay=d;S.sprintsToday=0}S.sprintsToday++;S.totalSprints++;
   const t=topicById(SP.topic);if(t&&(t.group==='num'||t.group==='b4'))mission().sp=true;save();
   view='done';render();window.scrollTo(0,0);if(SP.results.filter(r=>r==='ok').length>=3)confetti();checkMission()}
@@ -822,7 +832,7 @@ function warmPeek(){if(!W||W.phase!=='ans')return;const it=W.items[W.i],ms=Date.
   ttRecord(it,false,ms);report({mode:'tables',topic:'Times tables',step:`${Math.min(it.a,it.b)} × ${Math.max(it.a,it.b)}`,q:it.prompt,given:'(peeked)',ans:String(it.ans),res:'peek',ms});
   W.peeks=(W.peeks||0)+1;W.phase='peek';W.given='';if(!W.requeued[it.k]){W.requeued[it.k]=1;const pos=Math.min(W.items.length,W.i+3+ri(0,2));W.items.splice(pos,0,Object.assign({},it,{retry:true,peek:false}))}save();render()}
 function warmNext(){clearTimeout(autoTimer);if(!W)return;W.i++;W.input='';W.phase='ans';W.t0=Date.now();
-  if(W.i>=W.items.length){S.xp+=10;S.tt.sessions++;markActive();mission().tt=true;save();view='wdone';render();window.scrollTo(0,0);if(W.right>=W.items.length*.8)confetti();checkMission()}else render()}
+  if(W.i>=W.items.length){S.xp+=10;S.tt.sessions++;markActive();mission().tt=true;W.tok=earnTok();save();view='wdone';render();window.scrollTo(0,0);if(W.right>=W.items.length*.8)confetti();checkMission()}else render()}
 
 /* ---------- views ---------- */
 function topBar(left){return `<div class="top">${left||'<div class="brand">Maths Sprints</div>'}<div class="chips"><span class="chip" title="Days in a row">🔥 ${S.streak}</span><span class="chip" title="XP">⭐ ${S.xp}</span></div></div>`}
@@ -843,6 +853,7 @@ function vHome(){const m=mission(),rec=recommendedNum(),mastered=ttMastered(),ch
    ${step(m.tt,1,'Times tables warm-up','About 3 minutes','warm','Start')}
    ${step(m.sp,2,`Numeracy sprint: ${esc(rec.name)}`,`5 questions · ${lvLabel(rec)}`,'start:'+rec.id,'Start')}
    ${allDone?`<p class="mfin">Mission done. Brilliant work! Anything else today is a bonus.</p>`:''}</div>
+  <button class="panel arccard" data-act="arcade"><span class="arcicon">🕹️</span><span><b>Arcade</b><br><span class="muted small">${S.tokens?`${S.tokens} token${S.tokens===1?'':'s'} to spend`:'Finish a warm-up or sprint to earn a token'}</span></span></button>
   <h2>Road to National 3</h2><p class="muted small" style="margin-top:-6px">Numeracy, the skills your teacher wants to build. Each bar goes from First level to Second level.</p>
   <div class="road">${NUM.map(t=>{const st=stat(t.id);return `<button class="rrow" data-act="start:${t.id}" style="--tc:${t.color}"><span class="rname"><span class="dot"></span>${esc(t.name)}</span><span class="rlv">${st.att?lvLabel(t):'Not started'}</span>${track(t)}<span class="rstep muted small">${esc(t.stepName(st.level))}</span></button>`}).join('')}</div>
   <div class="legend small muted"><span><i class="lvFirst"></i>First level</span><span><i class="lvSecond"></i>Second level</span></div>
@@ -883,7 +894,7 @@ function vWdone(){const gained=ttMastered()-W.startGreen,newly=ttChecked()-W.sta
   return topBar()+`<div class="panel hero"><h1>${W.wrong===0&&!W.peeks?'Perfect warm-up!':'Warm-up done!'}</h1>
   <p><b>${W.right}</b> right${W.fast?`, <b>${W.fast}</b> of them lightning fast ⚡`:''}. ${gained>0?`<b>${gained}</b> more fact${gained===1?'':'s'} turned green.`:''}${newly>0?` ${newly} new fact${newly===1?'':'s'} checked.`:''}</p>
   ${(S.tt.focus||[]).length?`<p class="small">Learning now: <b>${S.tt.focus.map(k=>{const [a,b]=k.split('-');return `${a} × ${b}`}).join(', ')}</b>. A fact turns green once you answer it in under 3 seconds, so it’s remembered, not worked out.</p>`:''}
-  ${gridHTML(true)}<div class="muted small" style="margin-top:8px">${ttMastered()} of 66 facts mastered</div>
+  ${gridHTML(true)}<div class="muted small" style="margin-top:8px">${ttMastered()} of 66 facts mastered</div>${tokMsg(W.tok)}
   <button class="big" data-act="${mission().sp?'home':'start:'+recommendedNum().id}">${mission().sp?'Back to home':'Next: numeracy sprint'}</button>
   <div class="row" style="margin-top:12px"><button class="ghost" data-act="tables">See my grid</button><button class="ghost" data-act="home">Home</button></div></div>`}
 
@@ -925,7 +936,7 @@ function vDone(){const ok=SP.results.filter(r=>r==='ok').length,stars=ok===5?3:o
   const m=mission(),nextBtn=!m.tt?`<button class="big" data-act="warm">Do the times tables warm-up</button>`:`<button class="big" data-act="again">Another sprint</button>`;
   return topBar()+`<div class="panel hero"><h1>${head}</h1><div class="done-stars" aria-label="${stars} of 3 stars">${'⭐'.repeat(stars)}<span style="opacity:.25">${'⭐'.repeat(3-stars)}</span></div>
   <p>${ok} of 5 right first time. <b>+${SP.xp} XP</b> (including a 20 XP finishing bonus).</p>
-  ${SP.levelUps.length?`<p><b>Level up:</b> ${SP.levelUps.map(esc).join(', ')}</p>`:''}
+  ${tokMsg(SP.tok)}${SP.levelUps.length?`<p><b>Level up:</b> ${SP.levelUps.map(esc).join(', ')}</p>`:''}
   <div class="break"><b>Brain break</b><p id="brk" style="margin:4px 0 8px">${pick(breaks)}</p><button class="ghost" data-act="break">Start 1-minute timer</button></div>
   ${m.tt&&m.sp?`<div class="fb good"><b>Today’s mission is complete.</b>A great place to stop. Come back tomorrow to keep your ${S.streak}-day streak going.</div>`:''}
   ${nextBtn}<div class="row" style="margin-top:12px"><button class="ghost" data-act="home">Home</button></div></div>`}
@@ -944,6 +955,8 @@ function vParents(){const row=t=>{const st=stat(t.id);return `<tr><td>${esc(t.na
   <h2>Numeracy: Road to National 3</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>Current step</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${rowsNum}</tbody></table></div></div>
   <h2>Class topics: Block 4</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>Current step</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${rowsB4}</tbody></table></div></div>
   ${other?`<h2>Power-ups and foundations</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${other}</tbody></table></div></div>`:''}
+  <h2>Arcade</h2><p>${S.plays||0} game${S.plays===1?'':'s'} played. He earns 1 token for each finished warm-up or sprint, and each game costs 1 token. Tokens a day:</p>
+  <div class="row">${[0,1,2,3,4,5].map(n=>`<button class="ghost${aCap()===n?' on':''}" data-act="tokcap:${n}">${n}</button>`).join('')}</div>
   <h2>Summary for his teacher</h2><textarea id="sumtxt" readonly rows="16">${esc(teacherSummary())}</textarea><button class="ghost" data-act="copysum">Copy summary</button>
   <h2>How it works</h2>
   <p>Following the school’s advice (Dec 2026), the focus is numeracy towards National 3, taught with number lines, blocks and arrays rather than a calculator. The daily mission is a times-tables warm-up (learn 2–3 facts, then about 20 quick questions) and one 5-question numeracy sprint. Block 4 class topics are still there as extra practice. Weak tables facts come back daily; secure ones less often, so practice goes where it’s needed.</p>
@@ -957,7 +970,7 @@ function vSettings(){return topBar('<button class="ghost" data-act="home">Back</
   <div class="toggle"><span><b>Calm mode</b><br><span class="muted small">No confetti or celebration effects</span></span><button class="sw" role="switch" aria-checked="${S.calm}" aria-label="Calm mode" data-act="calm"></button></div>
   <button class="big" data-act="savesettings">Save</button></div>`}
 function render(){const app=document.getElementById('app');
-  app.innerHTML=({setup:vSetup,sprint:vSprint,done:vDone,parents:vParents,settings:vSettings,tables:vTables,warm:vWarm,wdone:vWdone}[view]||vHome)()}
+  app.innerHTML=({arcade:vArcade,play:vPlay,setup:vSetup,sprint:vSprint,done:vDone,parents:vParents,settings:vSettings,tables:vTables,warm:vWarm,wdone:vWdone}[view]||vHome)()}
 
 /* ---------- input ---------- */
 function press(k){if(view==='warm'){if(!W||W.phase!=='ans')return;if(k==='⌫')W.input=W.input.slice(0,-1);else if(k==='C')W.input='';else if(/^[0-9]$/.test(k)&&W.input.length<4)W.input+=k;
@@ -979,6 +992,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a.startsWith('key:'))return press(a.slice(4));
   if(a.startsWith('ck:'))return calcPress(a.slice(3));
   if(a.startsWith('start:'))return startSprint(a.slice(6));
+  if(a.startsWith('game:'))return startGame(a.slice(5));
+  if(a.startsWith('tokcap:')){S.tokCap=+a.slice(7);save();render();return}
   if(a.startsWith('fact:')){const [,x,y]=a.split(':').map(Number);factSel=[x,y];render();return}
   if(a.startsWith('mc:')){const o=SP.q.options[+a.slice(3)];SP.picked=o;return submit(o)}
   switch(a){
@@ -994,6 +1009,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case'explain':return explain();
     case'calc':CALC.open=!CALC.open;render();return;
     case'cguide':Object.assign(CALC,{guide:SP.q.calcSeq,gi:0,keys:[],result:null,msg:''});render();return;
+    case'arcade':view='arcade';render();window.scrollTo(0,0);return;
     case'tables':factSel=null;view='tables';render();window.scrollTo(0,0);return;
     case'stop':case'home':clearInterval(breakTimer);clearTimeout(autoTimer);view='home';render();window.scrollTo(0,0);return;
     case'parents':view='parents';render();window.scrollTo(0,0);return;
@@ -1018,6 +1034,88 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.
   if(q.type==='mc'){const i=parseInt(k,10);if(i>=1&&i<=q.options.length){SP.picked=q.options[i-1];submit(SP.picked)}return}
   if(/^[0-9./]$/.test(k))press(k);else if(k==='-')press('−');else if(k==='Backspace'){e.preventDefault();press('⌫')}
   else if(k==='Enter'){e.preventDefault();submit(SP.input)}else if(q.keys&&q.keys.includes(k.toLowerCase()))press(k.toLowerCase())});
+/* ---------- Murray's arcade: plain games, earned by finishing practice ---------- */
+const ACAP_DEF=3;
+const aCap=()=>S.tokCap==null?ACAP_DEF:S.tokCap;
+function earnTok(){const d=today();if(S.tokDay!==d){S.tokDay=d;S.tokToday=0}if(S.tokToday>=aCap())return 0;S.tokToday++;S.tokens=(S.tokens||0)+1;save();return 1}
+const tokLeft=()=>S.tokDay!==today()?aCap():Math.max(0,aCap()-S.tokToday);
+const tokMsg=got=>got?`<div class="fb good arcfb"><b>+1 arcade token!</b>You have ${S.tokens} token${S.tokens===1?'':'s'}. One token = one game.<button class="big" data-act="arcade" style="margin-top:10px">Go to the arcade</button></div>`:(aCap()&&S.tokToday>=aCap()&&S.tokDay===today()?`<p class="muted small">You’ve earned all ${aCap()} arcade tokens for today.</p>`:'');
+const GAMES=[
+ {id:'snake',name:'Neon Snake',col:'#3DDC84',how:'Arrow keys or WASD to steer. Eat the dots, don’t hit yourself or the walls.'},
+ {id:'bricks',name:'Brick Blaster',col:'#FF9F1C',how:'Move the mouse or use ← → to move the paddle. Space to launch. Clear every brick.'},
+ {id:'meteor',name:'Meteor Run',col:'#4CC9F0',how:'← → to fly, Space to fire. Blast the meteors before they reach you.'}];
+let G=null;
+const AW2=360,AH2=540;
+function hsBest(id){return (S.hs&&S.hs[id])||0}
+function startGame(id){if((S.tokens||0)<1){toast('Finish a warm-up or sprint to earn a token');return}
+  S.tokens--;S.plays=(S.plays||0)+1;save();
+  G={id,score:0,over:false,lives:3,keys:{},t:0,last:0,paused:false,mouseX:null,lvl:1};initGame(G);view='play';render();window.scrollTo(0,0);
+  requestAnimationFrame(ts=>{G.last=ts;requestAnimationFrame(loop)})}
+function initGame(g){
+  if(g.id==='snake'){g.cell=20;g.cols=18;g.rows=26;g.snake=[{x:9,y:13},{x:8,y:13},{x:7,y:13}];g.dir={x:1,y:0};g.nd={x:1,y:0};g.step=140;g.acc=0;placeFood(g)}
+  if(g.id==='bricks'){g.px=AW2/2;g.pw=70;resetBall(g);buildBricks(g)}
+  if(g.id==='meteor'){g.sx=AW2/2;g.shots=[];g.rocks=[];g.spawn=0;g.cool=0;g.stars=Array.from({length:50},()=>({x:Math.random()*AW2,y:Math.random()*AH2,s:Math.random()*1.5+.5}))}}
+function placeFood(g){do{g.food={x:ri(1,g.cols-2),y:ri(2,g.rows-2)}}while(g.snake.some(p=>p.x===g.food.x&&p.y===g.food.y))}
+function resetBall(g){g.bx=g.px;g.by=AH2-70;g.vx=0;g.vy=0;g.stuck=true}
+function buildBricks(g){g.bricks=[];const cols=['#FF595E','#FF9F1C','#FFCA3A','#8AC926','#1982C4','#6A4C93'];const rows=Math.min(6,3+g.lvl);
+  for(let r=0;r<rows;r++)for(let c=0;c<8;c++)g.bricks.push({x:12+c*42,y:60+r*20,w:38,h:16,col:cols[r%6],hp:r===0&&g.lvl>1?2:1})}
+function loop(ts){if(!G||view!=='play')return;const dt=Math.min(50,ts-G.last);G.last=ts;if(!G.over&&!G.paused)update(G,dt);draw(G);requestAnimationFrame(loop)}
+function endGame(g){if(g.over)return;g.over=true;S.hs=S.hs||{};const best=hsBest(g.id);g.newBest=g.score>best;if(g.newBest)S.hs[g.id]=g.score;save();
+  report({mode:'arcade',topic:'Arcade: '+GAMES.find(x=>x.id===g.id).name,step:'',q:'Game played',given:String(g.score),ans:'',res:'played',ms:0});render()}
+function update(g,dt){const k=g.keys;
+  if(g.id==='snake'){const L=k.ArrowLeft||k.a,R=k.ArrowRight||k.d,U=k.ArrowUp||k.w,D=k.ArrowDown||k.s;
+    if(L&&g.dir.x!==1)g.nd={x:-1,y:0};if(R&&g.dir.x!==-1)g.nd={x:1,y:0};if(U&&g.dir.y!==1)g.nd={x:0,y:-1};if(D&&g.dir.y!==-1)g.nd={x:0,y:1};
+    g.acc+=dt;while(g.acc>=g.step&&!g.over){g.acc-=g.step;g.dir=g.nd;const h={x:g.snake[0].x+g.dir.x,y:g.snake[0].y+g.dir.y};
+      if(h.x<0||h.y<1||h.x>=g.cols||h.y>=g.rows+1||g.snake.some(p=>p.x===h.x&&p.y===h.y)){endGame(g);return}
+      g.snake.unshift(h);if(h.x===g.food.x&&h.y===g.food.y){g.score+=10;g.step=Math.max(60,g.step-4);placeFood(g)}else g.snake.pop()}}
+  if(g.id==='bricks'){const sp=.42*dt;if(k.ArrowLeft||k.a)g.px-=sp;if(k.ArrowRight||k.d)g.px+=sp;if(g.mouseX!=null)g.px=g.mouseX;g.px=Math.max(g.pw/2,Math.min(AW2-g.pw/2,g.px));
+    if(g.stuck){g.bx=g.px;if(k[' ']||g.click){g.stuck=false;g.click=false;const s=.26+g.lvl*.03;g.vx=s*(Math.random()<.5?-.6:.6);g.vy=-s}return}
+    g.bx+=g.vx*dt;g.by+=g.vy*dt;if(g.bx<6){g.bx=6;g.vx=-g.vx}if(g.bx>AW2-6){g.bx=AW2-6;g.vx=-g.vx}if(g.by<38){g.by=38;g.vy=-g.vy}
+    const py=AH2-50;if(g.vy>0&&g.by>py-6&&g.by<py+8&&Math.abs(g.bx-g.px)<g.pw/2+6){const off=(g.bx-g.px)/(g.pw/2),s=Math.hypot(g.vx,g.vy);g.vx=s*off*.85;g.vy=-Math.sqrt(Math.max(.01,s*s-g.vx*g.vx));g.by=py-6}
+    for(const b of g.bricks){if(b.hp>0&&g.bx>b.x-5&&g.bx<b.x+b.w+5&&g.by>b.y-5&&g.by<b.y+b.h+5){b.hp--;g.score+=b.hp?5:10;const ox=Math.min(Math.abs(g.bx-b.x),Math.abs(g.bx-b.x-b.w)),oy=Math.min(Math.abs(g.by-b.y),Math.abs(g.by-b.y-b.h));if(ox<oy)g.vx=-g.vx;else g.vy=-g.vy;break}}
+    if(g.bricks.every(b=>b.hp<=0)){g.lvl++;g.score+=50;buildBricks(g);resetBall(g)}
+    if(g.by>AH2+10){g.lives--;if(g.lives<=0)endGame(g);else resetBall(g)}}
+  if(g.id==='meteor'){const sp=.3*dt;if(k.ArrowLeft||k.a)g.sx-=sp;if(k.ArrowRight||k.d)g.sx+=sp;if(g.mouseX!=null)g.sx=g.mouseX;g.sx=Math.max(16,Math.min(AW2-16,g.sx));
+    g.cool-=dt;if((k[' ']||g.click)&&g.cool<=0){g.shots.push({x:g.sx,y:AH2-60});g.cool=220;g.click=false}
+    g.shots.forEach(s=>s.y-=.6*dt);g.shots=g.shots.filter(s=>s.y>30);
+    g.t+=dt;g.spawn-=dt;const lvl=1+Math.floor(g.t/20000);if(g.spawn<=0){const r=ri(10,22);g.rocks.push({x:ri(r,AW2-r),y:20,r,v:(.05+Math.random()*.06)*(1+lvl*.18),hp:r>17?2:1,rot:Math.random()*6});g.spawn=Math.max(320,1100-lvl*110)}
+    g.stars.forEach(s=>{s.y+=s.s*dt*.05;if(s.y>AH2)s.y=0});
+    for(const r of g.rocks){r.y+=r.v*dt;r.rot+=.002*dt;for(const s of g.shots){if(!s.hit&&Math.hypot(s.x-r.x,s.y-r.y)<r.r+3){s.hit=true;r.hp--;if(r.hp<=0){r.dead=true;g.score+=r.r>17?20:10}}}
+      if(!r.dead&&r.y>AH2-75&&Math.abs(r.x-g.sx)<r.r+12){r.dead=true;g.lives--;if(g.lives<=0)endGame(g)}
+      if(!r.dead&&r.y>AH2+r.r){r.dead=true}}
+    g.shots=g.shots.filter(s=>!s.hit);g.rocks=g.rocks.filter(r=>!r.dead)}}
+function draw(g){const cv=document.getElementById('gcv');if(!cv)return;const c=cv.getContext('2d');c.fillStyle='#0B1026';c.fillRect(0,0,AW2,AH2);
+  c.fillStyle='#fff';c.font='16px "Press Start 2P", monospace';c.textBaseline='top';c.fillText(String(g.score).padStart(5,'0'),10,10);
+  c.fillStyle='#FFCA3A';c.textAlign='right';c.fillText('BEST '+Math.max(hsBest(g.id),g.score),AW2-10,10);c.textAlign='left';
+  if(g.id!=='snake'){c.fillStyle='#FF595E';for(let i=0;i<g.lives;i++)c.fillRect(10+i*16,AH2-18,10,10)}
+  if(g.id==='snake'){c.strokeStyle='#1B2A55';c.lineWidth=2;c.strokeRect(1,g.cell+1,AW2-2,g.rows*g.cell-2);
+    c.fillStyle='#FF4D8D';c.beginPath();c.arc(g.food.x*g.cell+10,g.food.y*g.cell+10,7,0,7);c.fill();
+    g.snake.forEach((p,i)=>{c.fillStyle=i?'#3DDC84':'#B7F7CF';c.fillRect(p.x*g.cell+1,p.y*g.cell+1,g.cell-2,g.cell-2)})}
+  if(g.id==='bricks'){g.bricks.forEach(b=>{if(b.hp>0){c.fillStyle=b.col;c.fillRect(b.x,b.y,b.w,b.h);if(b.hp>1){c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2)}}});
+    c.fillStyle='#E7EEF9';c.fillRect(g.px-g.pw/2,AH2-50,g.pw,10);c.fillStyle='#FFCA3A';c.beginPath();c.arc(g.bx,g.by,6,0,7);c.fill();
+    if(g.stuck&&!g.over){c.fillStyle='#fff';c.font='10px "Press Start 2P", monospace';c.textAlign='center';c.fillText('SPACE OR CLICK TO LAUNCH',AW2/2,AH2/2);c.textAlign='left'}}
+  if(g.id==='meteor'){g.stars.forEach(s=>{c.fillStyle=`rgba(255,255,255,${s.s/2})`;c.fillRect(s.x,s.y,s.s,s.s)});
+    c.fillStyle='#4CC9F0';c.beginPath();c.moveTo(g.sx,AH2-80);c.lineTo(g.sx-14,AH2-52);c.lineTo(g.sx+14,AH2-52);c.closePath();c.fill();
+    c.fillStyle='#FFCA3A';g.shots.forEach(s=>c.fillRect(s.x-2,s.y-8,4,10));
+    g.rocks.forEach(r=>{c.save();c.translate(r.x,r.y);c.rotate(r.rot);c.fillStyle=r.hp>1?'#B5838D':'#8D99AE';c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=r.r*(i%2?.82:1);c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}c.closePath();c.fill();c.restore()})}
+  if(g.over){c.fillStyle='rgba(11,16,38,.78)';c.fillRect(0,0,AW2,AH2);c.fillStyle='#fff';c.textAlign='center';c.font='22px "Press Start 2P", monospace';c.fillText('GAME OVER',AW2/2,AH2/2-60);
+    c.font='14px "Press Start 2P", monospace';c.fillText('SCORE '+g.score,AW2/2,AH2/2-20);if(g.newBest){c.fillStyle='#FFCA3A';c.fillText('NEW BEST!',AW2/2,AH2/2+10)}c.textAlign='left'}
+  if(g.paused&&!g.over){c.fillStyle='rgba(11,16,38,.7)';c.fillRect(0,0,AW2,AH2);c.fillStyle='#fff';c.textAlign='center';c.font='16px "Press Start 2P", monospace';c.fillText('PAUSED',AW2/2,AH2/2);c.textAlign='left'}}
+function vArcade(){const left=tokLeft();return topBar('<button class="ghost" data-act="home">Back</button>')+`<h1>Arcade</h1>
+  <div class="panel arc-top"><div><div class="big-num">${S.tokens||0}<span> token${S.tokens===1?'':'s'}</span></div><div class="muted small">One token = one game. Earn 1 for each warm-up or sprint you finish${aCap()?` (up to ${aCap()} a day, ${left} left today)`:''}.</div></div></div>
+  <div class="arcgrid">${GAMES.map(gm=>`<button class="arcgame" data-act="game:${gm.id}" ${(S.tokens||0)<1?'disabled':''} style="--gc:${gm.col}"><span class="gname">${gm.name}</span><span class="small">${esc(gm.how)}</span><span class="small gbest">Best: ${hsBest(gm.id)}</span></button>`).join('')}</div>
+  ${(S.tokens||0)<1?`<p class="muted">No tokens yet. Finish today’s times-tables warm-up or a sprint to earn one.</p><button class="big" data-act="${mission().tt?'start:'+recommendedNum().id:'warm'}">${mission().tt?'Do a numeracy sprint':'Do the times-tables warm-up'}</button>`:''}`}
+function vPlay(){const gm=GAMES.find(x=>x.id===G.id);return `<div class="top"><button class="ghost" data-act="arcade">Leave game</button><div class="chips"><span class="chip">${gm.name}</span></div></div>
+  <div class="gwrap"><canvas id="gcv" width="${AW2}" height="${AH2}"></canvas></div>
+  <p class="muted small" style="text-align:center">${esc(gm.how)} P to pause.</p>
+  ${G.over?`<div class="row" style="justify-content:center">${(S.tokens||0)>0?`<button class="big" style="max-width:280px" data-act="game:${G.id}">Play again (1 token)</button>`:''}<button class="ghost" data-act="arcade">Back to the arcade</button><button class="ghost" data-act="home">Home</button></div>`:''}`}
+document.addEventListener('keydown',e=>{if(view!=='play'||!G)return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(k==='p'){G.paused=!G.paused;return}G.keys[e.key===' '?' ':k]=true},true);
+document.addEventListener('keyup',e=>{if(!G)return;const k=e.key.length===1?e.key.toLowerCase():e.key;G.keys[e.key===' '?' ':k]=false});
+document.addEventListener('mousemove',e=>{if(view!=='play'||!G||G.id==='snake')return;const cv=document.getElementById('gcv');if(!cv)return;const r=cv.getBoundingClientRect();if(e.clientY<r.top-40||e.clientY>r.bottom+40)return;G.mouseX=(e.clientX-r.left)*AW2/r.width});
+document.addEventListener('mousedown',e=>{if(view==='play'&&G&&e.target.id==='gcv')G.click=true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.over)G.paused=true});
+
 render();
 </script>
 </body>
