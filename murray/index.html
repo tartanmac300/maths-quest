@@ -180,6 +180,17 @@ textarea{width:100%;font:inherit;font-size:.9rem;padding:12px;border-radius:12px
 .learn .lans{background:var(--hl);color:var(--on-hl);border-radius:10px;padding:0 10px}
 .ltip{text-align:center;font-size:1.05rem;font-weight:500}
 .lsteps{max-width:460px;margin:12px auto 4px;line-height:1.7}
+.seg.done.lvFirst{background:#5BA3E8}.seg.done.lvSecond{background:#2FA866}
+.legend .lvFirst{background:#5BA3E8}.legend .lvSecond{background:#2FA866}
+.lvtag.lvFirst{background:#2F6FDE}.lvtag.lvSecond{background:#1E8F52}
+.visual.hv{margin:10px 0 0;flex-direction:column;align-items:center;gap:6px}
+.blkwrap{display:flex;flex-direction:column;align-items:center;margin:4px 8px}
+.vis .blk-h{fill:#F5B94A;stroke:#9A6A12;stroke-width:1.5}.vis .blk-g{stroke:#9A6A12;stroke-width:.5;opacity:.6}
+.vis .blk-t{fill:#5BA3E8;stroke:#1F5FA8;stroke-width:1.5}.vis .blk-o{fill:#E8604C;stroke:#9C2F22;stroke-width:1.2}
+.vis .dot-a{fill:var(--tc,#2F6FDE)}
+.vis .coin-cu{fill:#D08A52;stroke:#8A4F22;stroke-width:2}.vis .coin-ag{fill:#D5DAE1;stroke:#7C8594;stroke-width:2}.vis .coin-au{fill:#F2CF5B;stroke:#9A7A12;stroke-width:2}
+.vis .coin-t{fill:#1B1B1B;font:700 12px Lexend,sans-serif}
+.vis .clk{fill:var(--card);stroke:var(--ink);stroke-width:4}.vis .hand-h{stroke:var(--ink);stroke-width:6;stroke-linecap:round}.vis .hand-m{stroke:var(--tc,#2F6FDE);stroke-width:4;stroke-linecap:round}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -523,7 +534,107 @@ const PU=[
 ];
 PU.forEach(t=>{t.group='pu';t.levels=3;t.color='#2F6FDE'});
 TOPICS.forEach(t=>{t.group='found';t.levels=3;t.color='#4F6389'});
-const ALL=[...B4,...PU,...TOPICS];
+/* ---------- numeracy pictures: number lines, blocks, arrays, coins, clocks ---------- */
+function nlVis(start,jumps,opts){opts=opts||{};const pts=[start];jumps.forEach(j=>pts.push(pts[pts.length-1]+j));
+  const lo=Math.min(...pts),hi=Math.max(...pts),W=300,x=v=>30+(v-lo)/((hi-lo)||1)*W;let s=`<line x1="18" y1="92" x2="${W+42}" y2="92" class="sv-beam" style="stroke-width:3"/>`;
+  pts.forEach((p,i)=>{s+=`<line x1="${x(p)}" y1="84" x2="${x(p)}" y2="100" class="sv-l"/>`+T(x(p),116,(opts.hideEnd&&i===pts.length-1)?'?':show(p),i===pts.length-1?'sv-q':'sv-t')});
+  jumps.forEach((j,i)=>{const a=x(pts[i]),b=x(pts[i+1]),m=(a+b)/2,h=Math.min(52,14+Math.abs(b-a)*.35);
+    s+=`<path d="M${a} 84 Q${m} ${84-h*1.6} ${b} 84" class="sv-hyp" fill="none"/>`+T(m,84-h-10,(j>0?'+':'−')+show(Math.abs(j)),'sv-tb')});
+  return SV(370,130,s)}
+function blocksVis(n){const H=Math.floor(n/100),Tn=Math.floor(n/10)%10,O=n%10;let s='',x=8;
+  for(let i=0;i<H;i++){s+=`<rect x="${x}" y="8" width="60" height="60" class="blk-h"/>`;for(let g=1;g<10;g++)s+=`<line x1="${x+g*6}" y1="8" x2="${x+g*6}" y2="68" class="blk-g"/><line x1="${x}" y1="${8+g*6}" x2="${x+60}" y2="${8+g*6}" class="blk-g"/>`;x+=68}
+  for(let i=0;i<Tn;i++){s+=`<rect x="${x}" y="8" width="8" height="60" class="blk-t"/>`;x+=12}
+  x+=4;for(let i=0;i<O;i++){s+=`<rect x="${x+(i%3)*11}" y="${59-Math.floor(i/3)*11}" width="9" height="9" class="blk-o"/>`}x+=36;
+  const w=Math.max(x,120);return `<div class="blkwrap">${SV(w,76,s)}<div class="small muted">${H} hundreds · ${Tn} tens · ${O} ones</div></div>`}
+function blocksOnly(n){const H=Math.floor(n/100),Tn=Math.floor(n/10)%10,O=n%10;let s='',x=8;
+  for(let i=0;i<H;i++){s+=`<rect x="${x}" y="8" width="60" height="60" class="blk-h"/>`;for(let g=1;g<10;g++)s+=`<line x1="${x+g*6}" y1="8" x2="${x+g*6}" y2="68" class="blk-g"/><line x1="${x}" y1="${8+g*6}" x2="${x+60}" y2="${8+g*6}" class="blk-g"/>`;x+=68}
+  for(let i=0;i<Tn;i++){s+=`<rect x="${x}" y="8" width="8" height="60" class="blk-t"/>`;x+=12}
+  x+=4;for(let i=0;i<O;i++){s+=`<rect x="${x+(i%3)*11}" y="${59-Math.floor(i/3)*11}" width="9" height="9" class="blk-o"/>`}x+=36;
+  return SV(Math.max(x,120),76,s)}
+function arrayVis(r,c){const d=Math.min(26,300/c,150/r);let s='';for(let i=0;i<r;i++)for(let j=0;j<c;j++)s+=`<circle cx="${14+j*d+d/2}" cy="${8+i*d+d/2}" r="${d*.36}" class="dot-a"/>`;
+  return SV(28+c*d,16+r*d,s)}
+const COIN={1:['1p','cu',18],2:['2p','cu',22],5:['5p','ag',17],10:['10p','ag',23],20:['20p','ag',20],50:['50p','ag',25],100:['£1','au',22],200:['£2','au',26]};
+function coinsVis(list){let x=6,s='';list.forEach(v=>{const [l,m,r]=COIN[v];s+=`<circle cx="${x+r}" cy="34" r="${r}" class="coin-${m}"/>`+T(x+r,35,l,'coin-t');x+=2*r+8});return SV(x,70,s)}
+function clockVis(h,m){const cx=80,cy=80,R=70;let s=`<circle cx="${cx}" cy="${cy}" r="${R}" class="clk"/>`;
+  for(let i=1;i<=12;i++){const a=i*Math.PI/6;s+=T(cx+56*Math.sin(a),cy-56*Math.cos(a)+1,i,'sv-ts')}
+  for(let i=0;i<60;i++){if(i%5)continue;const a=i*Math.PI/30;s+=`<line x1="${cx+66*Math.sin(a)}" y1="${cy-66*Math.cos(a)}" x2="${cx+70*Math.sin(a)}" y2="${cy-70*Math.cos(a)}" class="sv-l"/>`}
+  const ha=((h%12)+m/60)*Math.PI/6,ma=m*Math.PI/30;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${cx+34*Math.sin(ha)}" y2="${cy-34*Math.cos(ha)}" class="hand-h"/><line x1="${cx}" y1="${cy}" x2="${cx+54*Math.sin(ma)}" y2="${cy-54*Math.cos(ma)}" class="hand-m"/><circle cx="${cx}" cy="${cy}" r="4" class="sv-dot"/>`;
+  return SV(160,160,s)}
+function fracBar(n,d){const W=300,cw=W/d;let s='';for(let i=0;i<d;i++)s+=`<rect x="${10+i*cw}" y="6" width="${cw}" height="34" rx="3" class="${i<n?'fb-on':'fb-off'}"/>`;return SV(320,46,s)}
+const p2t=n=>String(n).padStart(2,'0');
+const mny=p=>p>=100?`£${(p/100).toFixed(2)}`:`${p}p`;
+
+/* ---------- numeracy topics (Road to National 3) ---------- */
+const nPV=[
+ ()=>{const n=ri(1,3)*100+ri(1,9)*10+ri(1,9);return{prompt:'What number do these blocks make?',visual:blocksOnly(n),ans:n,type:'num',hint:'Count the hundreds squares, then the tens sticks, then the ones cubes.',hv:blocksVis(n),sol:`${Math.floor(n/100)} hundreds, ${Math.floor(n/10)%10} tens and ${n%10} ones make ${n}.`}},
+ ()=>{let n,p,d;do{n=ri(101,999);p=ri(0,2);d=String(n)[p]}while(d==='0');const v=Number(d)*10**(2-p);return{prompt:`What is the ${d} worth in ${n}?`,ans:v,type:'num',hint:`Picture ${n} as blocks. Is the ${d} counting hundreds, tens or ones?`,hv:blocksVis(n),sol:`The ${d} is in the ${['hundreds','tens','ones'][p]} column, so it is worth ${v}.`}},
+ ()=>{const n=ri(1001,9999),th=Math.floor(n/1000)*1000,h=Math.floor(n/100)%10*100,t=Math.floor(n/10)%10*10,o=n%10,miss=pick(['h','t']);
+   return{prompt:`${show(n)} = ${show(th)} + ${miss==='h'?'?':h} + ${miss==='t'?'?':t} + ${o}`,ans:miss==='h'?h:t,type:'num',hint:`Split ${show(n)} into thousands, hundreds, tens and ones. Which part is missing?`,sol:`${show(n)} = ${show(th)} + ${h} + ${t} + ${o}`}},
+ ()=>{const base=ri(1,9)*1000,set=new Set();while(set.size<4)set.add(base+ri(0,9)*100+ri(0,9)*10+ri(0,9));const v=[...set],mx=Math.max(...v);
+   return{prompt:'Which number is the biggest?',ans:show(mx),type:'mc',options:shuffle(v.map(show)),hint:'They all have the same thousands. Compare the hundreds first, then the tens.',sol:`${show(mx)} has the most hundreds (and tens), so it is the biggest.`}},
+ ()=>{const to=pick([10,100]);let n;do{n=ri(101,999)}while(n%to===0);const lo=Math.floor(n/to)*to,a=Math.round(n/to)*to;
+   return{prompt:`Round ${n} to the nearest ${to}.`,ans:a,type:'num',hint:`${n} is between ${lo} and ${lo+to}. Which one is it closer to? Halfway is ${lo+to/2}.`,hv:nlVis(lo,[n-lo,lo+to-n]),sol:`${n} is closer to ${a}, so it rounds to ${a}.`}},
+ ()=>{const w=ri(0,9),t=ri(1,9),h=ri(1,9),x=`${w}.${t}${h}`,which=pick(['t','h']);return{prompt:`What is the ${which==='t'?t:h} worth in ${x}?`,ans:which==='t'?t/10:h/100,type:'num',hint:'After the point: first place is tenths, second place is hundredths.',sol:which==='t'?`The ${t} is in the tenths place: ${t}/10 = ${clean(t/10)}.`:`The ${h} is in the hundredths place: ${h}/100 = ${clean(h/100)}.`}}];
+const nAS=[
+ ()=>{const a=ri(14,78),b=ri(3,9);if(a%10+b<10)return nAS[0]();const up=10-a%10;return{prompt:`${a} + ${b}`,ans:a+b,type:'num',hint:`Jump to the next ten first: ${a} + ${up} = ${a+up}. Then add the ${b-up} left over.`,hv:nlVis(a,[up,b-up]),sol:`${a} + ${up} = ${a+up}, then + ${b-up} = ${a+b}`}},
+ ()=>{const a=ri(15,68),b=ri(12,31),t=b-b%10,o=b%10;return{prompt:`${a} + ${b}`,ans:a+b,type:'num',hint:`On a number line: jump on ${t} first, then ${o}.`,hv:nlVis(a,o?[t,o]:[t]),sol:`${a} + ${t} = ${a+t}, then + ${o} = ${a+b}`}},
+ ()=>{const b=ri(14,48),a=b+ri(8,35),up=10-b%10;const j=[up];let c=b+up;while(a-c>=10){j.push(10);c+=10}if(a>c)j.push(a-c);
+   return{prompt:`${a} − ${b}`,ans:a-b,type:'num',hint:`Count on from ${b} up to ${a}. Jump to the next ten, then in tens, then the rest. Add up the jumps.`,hv:nlVis(b,j),sol:`Jumps of ${j.join(' + ')} = ${a-b}`}},
+ ()=>{const a=ri(120,780),b=ri(110,999-a);return{prompt:`${a} + ${b}`,ans:a+b,type:'num',hint:'Add hundreds, then tens, then ones. If any column makes 10 or more, exchange 10 of them for 1 of the next.',hv:blocksVis(a)+blocksVis(b),sol:`${Math.floor(a/100)*100+Math.floor(b/100)*100} + ${a%100+b%100} = ${a+b}`}},
+ ()=>{let a,b;do{a=ri(300,950);b=ri(110,a-50)}while(a%10>=b%10);return{prompt:`${a} − ${b}`,ans:a-b,type:'num',hint:`You can't take ${b%10} ones from ${a%10} ones, so exchange 1 ten for 10 ones first. Or count on from ${b} to ${a}.`,hv:blocksVis(a),sol:`${a} − ${b} = ${a-b} (check: ${a-b} + ${b} = ${a})`}},
+ ()=>{const r=Math.random(),a=ri(25,90),b=ri(12,60);if(r<.5)return{prompt:`? + ${b} = ${a+b}`,ans:a,type:'num',hint:`Work backwards: ${a+b} − ${b}. Or count on from ${b} to ${a+b}.`,sol:`${a+b} − ${b} = ${a}`};
+   const big=ri(150,400),sp=ri(40,big-20);return{prompt:`A school trip has ${big} seats. ${sp} are booked. How many are left?`,ans:big-sp,type:'num',hint:`Count on from ${sp} to ${big} on a number line.`,hv:nlVis(sp,[big-sp]),sol:`${big} − ${sp} = ${big-sp}`}}];
+const nMD=[
+ ()=>{const r=ri(2,5),c=ri(2,6);return{prompt:`How many dots? (${r} rows of ${c})`,visual:arrayVis(r,c),ans:r*c,type:'num',hint:`Count one row (${c}), then count up in ${c}s for each row.`,sol:`${r} rows of ${c} = ${r} × ${c} = ${r*c}`}},
+ ()=>{const a=pick([2,5,10]),b=ri(2,12);return Math.random()<.5?{prompt:`${b} × ${a}`,ans:a*b,type:'num',hint:`Count up in ${a}s, ${b} times.`,hv:arrayVis(Math.min(a,b),Math.max(a,b)),sol:`${b} × ${a} = ${a*b}`}:{prompt:`${a*b} ÷ ${a}`,ans:b,type:'num',hint:`How many ${a}s make ${a*b}? Count up in ${a}s.`,hv:arrayVis(Math.min(a,b),Math.max(a,b)),sol:`${b} × ${a} = ${a*b}, so ${a*b} ÷ ${a} = ${b}`}},
+ ()=>{const a=ri(3,9),b=ri(2,9);return{prompt:`${a*b} ÷ ${a}`,visual:arrayVis(b,a),ans:b,type:'num',hint:`${a*b} dots in rows of ${a}. How many rows?`,sol:`${b} rows of ${a} = ${a*b}, so ${a*b} ÷ ${a} = ${b}`}},
+ ()=>{const p=pick([10,100]),n=ri(3,95);return{prompt:`${n} × ${p}`,ans:n*p,type:'num',hint:`× ${p}: the digits move ${p===10?'1 place':'2 places'} left, and zeros fill the gap.`,sol:`${n} × ${p} = ${show(n*p)}`}},
+ ()=>{const n=ri(12,39),m=ri(3,8),t=n-n%10,o=n%10;if(!o)return nMD[4]();return{prompt:`${n} × ${m}`,ans:n*m,type:'num',hint:`Split ${n} into ${t} and ${o}. Do ${t} × ${m}, then ${o} × ${m}, then add.`,sol:`${t} × ${m} = ${t*m}, ${o} × ${m} = ${o*m}, total ${n*m}`}},
+ ()=>{const d=pick([4,5,6]),n=ri(15,50);if(n%d===0)return nMD[5]();const q=Math.floor(n/d);return{prompt:`${n} sweets are shared between ${d} friends. How many does each get?`,sub:'Type the number each friend gets.',ans:q,type:'num',hint:`Use your ${d} times table: what's the biggest number of ${d}s that fits into ${n}?`,sol:`${q} × ${d} = ${q*d}, with ${n-q*d} left over. Each gets ${q}.`}}];
+const nHD=[
+ ()=>{const n=ri(4,20);return{prompt:`Double ${n}`,ans:2*n,type:'num',hint:`Double means ${n} + ${n}.`,sol:`${n} + ${n} = ${2*n}`}},
+ ()=>{const n=2*ri(5,25);return{prompt:`Half of ${n}`,ans:n/2,type:'num',hint:`Split ${n} into two equal parts. Halve the tens, then the ones.`,sol:`Half of ${n} is ${n/2}`}},
+ ()=>{const n=ri(23,49),t=n-n%10,o=n%10;return{prompt:`Double ${n}`,ans:2*n,type:'num',hint:`Double the tens (${t} → ${2*t}), double the ones (${o} → ${2*o}), then add.`,sol:`${2*t} + ${2*o} = ${2*n}`}},
+ ()=>{const n=pick([30,50,70,90,110,130,150,170,190]);return{prompt:`Half of ${n}`,ans:n/2,type:'num',hint:`Split ${n} into ${n-10} + 10. Half of ${n-10} is ${(n-10)/2}, half of 10 is 5.`,sol:`${(n-10)/2} + 5 = ${n/2}`}},
+ ()=>{const n=ri(110,480);return Math.random()<.5?{prompt:`Double ${n}`,ans:2*n,type:'num',hint:'Double the hundreds, tens and ones separately, then add.',sol:`Double ${n} is ${2*n}`}:{prompt:`Half of ${2*n}`,ans:n,type:'num',hint:'Halve the hundreds, then what is left.',sol:`Half of ${2*n} is ${n}`}},
+ ()=>{const n=ri(6,25),k=pick([4,8]);return{prompt:`${n} × ${k}`,ans:n*k,type:'num',hint:`× ${k} is double ${k===4?'twice':'three times'}: ${n} → ${2*n} → ${4*n}${k===8?' → '+8*n:''}.`,sol:`${n} → ${2*n} → ${4*n}${k===8?' → '+8*n:''}`}}];
+const nFr=[
+ ()=>{const d=pick([2,3,4,5,6,8]),n=ri(1,d-1);return{prompt:'What fraction is coloured?',visual:fracBar(n,d),ans:[`${n}/${d}`,frac(n,d)],type:'text',hint:`Count all the parts (the bottom number), then the coloured ones (the top).`,sol:`${n} out of ${d} parts: ${n}/${d}`}},
+ ()=>{const d=pick([2,4]),k=ri(2,12);return{prompt:`What is 1/${d} of ${d*k}?`,ans:k,type:'num',hint:`1/${d} means share into ${d} equal groups. ${d===2?'Halve it.':'Halve it, then halve again.'}`,hv:fracBar(1,d),sol:`${d*k} ÷ ${d} = ${k}`}},
+ ()=>{const d=pick([3,5,10]),k=ri(2,12);return{prompt:`What is 1/${d} of ${d*k}?`,ans:k,type:'num',hint:`Share ${d*k} into ${d} equal groups: ${d*k} ÷ ${d}. Use your ${d} times table.`,sol:`${d*k} ÷ ${d} = ${k}`}},
+ ()=>{const d=pick([3,4,5]),n=ri(2,d-1),k=ri(2,10);return{prompt:`What is ${n}/${d} of ${d*k}?`,ans:n*k,type:'num',hint:`Find 1/${d} first (${d*k} ÷ ${d}), then take ${n} of those.`,hv:fracBar(n,d),sol:`1/${d} of ${d*k} = ${k}, so ${n}/${d} = ${n} × ${k} = ${n*k}`}},
+ ()=>{const d=pick([6,8,10]),n=ri(2,d-1),k=ri(3,12);return{prompt:`What is ${n}/${d} of ${d*k}?`,ans:n*k,type:'num',hint:`Divide by the bottom (${d}), then multiply by the top (${n}).`,sol:`${d*k} ÷ ${d} = ${k}, × ${n} = ${n*k}`}},
+ ()=>{const d=pick([3,4,5]),k=ri(3,12),c=d*k;return{prompt:`A class has ${c} pupils. 1/${d} of them walk to school. How many don't walk?`,ans:c-k,type:'num',hint:`Find 1/${d} of ${c} first. Then take that away from ${c}.`,sol:`1/${d} of ${c} = ${k}, so ${c} − ${k} = ${c-k} don't walk`}}];
+const nMo=[
+ ()=>{const n=ri(3,5),cs=Array.from({length:n},()=>pick([1,2,5,10,20,50])).sort((a,b)=>b-a),t=cs.reduce((s,x)=>s+x,0);return{prompt:'How much money is here, in pence?',visual:coinsVis(cs),ans:t,type:'num',suffix:'p',hint:'Start with the biggest coin and count on.',sol:`${cs.join(' + ')} = ${t}p`}},
+ ()=>{const p=ri(12,95),up=10-p%10;return{prompt:`You buy a snack for ${p}p and pay with £1. How much change?`,ans:100-p,type:'num',suffix:'p',hint:`Count on from ${p}p to 100p: jump to the next 10, then in tens.`,hv:nlVis(p,p%10?[up,100-p-up]:[100-p]),sol:`${p} + ${100-p} = 100, so the change is ${100-p}p`}},
+ ()=>{const a=ri(105,450),b=ri(105,450);return{prompt:`A pen costs ${mny(a)} and a pad costs ${mny(b)}. What is the total?`,ans:(a+b)/100,type:'num',prefix:'£',hint:'Add the pounds, then the pence. 100p makes £1.',sol:`${mny(a)} + ${mny(b)} = ${mny(a+b)}`}},
+ ()=>{const note=pick([500,1000]),c=ri(note/10,note-60);return{prompt:`Something costs ${mny(c)}. You pay with a £${note/100} note. How much change?`,ans:(note-c)/100,type:'num',prefix:'£',hint:`Count on from ${mny(c)} to the next pound, then to £${note/100}.`,hv:nlVis(c/100,[Math.ceil(c/100)-c/100,note/100-Math.ceil(c/100)].filter(x=>x>0).map(clean)),sol:`${mny(c)} + ${mny(note-c)} = £${(note/100).toFixed(2)}`}},
+ ()=>{const p=ri(35,250),n=ri(3,6);return{prompt:`${n} tickets cost ${mny(p)} each. What is the total?`,ans:n*p/100,type:'num',prefix:'£',hint:`Work it out in pence first: ${p} × ${n}. Then change to pounds.`,sol:`${p}p × ${n} = ${n*p}p = ${mny(n*p)}`}},
+ ()=>{const a=ri(2,4),pa=ri(60,150)*a,b=a*2,pb=Math.round(pa*2*(Math.random()<.5?.9:1.15));const ua=pa/a,ub=pb/b;if(Math.abs(ua-ub)<1)return nMo[5]();const best=ua<ub?`${a} for ${mny(pa)}`:`${b} for ${mny(pb)}`;
+   return{prompt:'Which is the better deal for cans of juice?',ans:best,type:'mc',options:[`${a} for ${mny(pa)}`,`${b} for ${mny(pb)}`],hint:'Work out the price of one can in each deal.',sol:`One can: ${mny(Math.round(ua))} vs ${mny(Math.round(ub))}, so ${best} is better.`}}];
+const t12=(h,m)=>`${((h+11)%12)+1}:${p2t(m)}`;
+const nTi=[
+ ()=>{const h=ri(1,12),m=pick([0,30]),nm=m?`half past ${h}`:`${h} o'clock`,opts=shuffle([nm,m?`half past ${h%12+1}`:`${h%12+1} o'clock`,m?`${h} o'clock`:`half past ${h}`,m?`half past ${(h+10)%12+1}`:`${(h+10)%12+1} o'clock`]);
+   return{prompt:'What time does the clock show?',visual:clockVis(h,m),ans:nm,type:'mc',options:[...new Set(opts)],hint:'The long hand shows minutes: at 12 it’s o’clock, at 6 it’s half past. The short hand shows the hour.',sol:`It shows ${nm}.`}},
+ ()=>{const h=ri(1,12),m=pick([15,45]),nm=m===15?`quarter past ${h}`:`quarter to ${h%12+1}`,opts=shuffle([nm,m===15?`quarter to ${h}`:`quarter past ${h%12+1}`,m===15?`quarter past ${h%12+1}`:`quarter to ${h}`,`half past ${h}`]);
+   return{prompt:'What time does the clock show?',visual:clockVis(h,m),ans:nm,type:'mc',options:[...new Set(opts)],hint:'Long hand on 3 = quarter past. Long hand on 9 = quarter to the NEXT hour.',sol:`It shows ${nm}.`}},
+ ()=>{const h=ri(1,12),m=5*ri(1,11);return{prompt:'Write this time in digital form (like 4:25).',visual:clockVis(h,m),ans:[`${h}:${p2t(m)}`,`${h}.${p2t(m)}`],type:'text',keys:[':'],hint:'Count the minutes in 5s from the 12 to the long hand. The hour is the number the short hand has passed.',sol:`It shows ${h}:${p2t(m)}.`}},
+ ()=>{const h=ri(1,11),m=5*ri(0,11);return{prompt:`Write ${h}:${p2t(m)} pm in 24-hour time.`,ans:[`${h+12}:${p2t(m)}`,`${h+12}.${p2t(m)}`,`${h+12}${p2t(m)}`],type:'text',keys:[':'],hint:'For pm times, add 12 to the hour.',sol:`${h} + 12 = ${h+12}, so ${h+12}:${p2t(m)}`}},
+ ()=>{const h=ri(9,16),m=5*ri(0,5),d=5*ri(3,9),e=h*60+m+d;return{prompt:`A film starts at ${t12(h,m)} and lasts ${d} minutes. What time does it finish?`,sub:'Type it like 4:25.',ans:[t12(Math.floor(e/60),e%60),t12(Math.floor(e/60),e%60).replace(':','.')],type:'text',keys:[':'],hint:`Count on ${d} minutes. Jump to the next o'clock first if it helps.`,sol:`${t12(h,m)} + ${d} minutes = ${t12(Math.floor(e/60),e%60)}`}},
+ ()=>{const h=ri(9,15),m=5*ri(1,10),d=5*ri(6,20),e=h*60+m+d,to=60-m;return{prompt:`A bus leaves at ${t12(h,m)} and arrives at ${t12(Math.floor(e/60),e%60)}. How many minutes is the journey?`,ans:d,type:'num',suffix:' min',hint:`Count on: from ${t12(h,m)} to ${t12(h+1,0)} is ${to} minutes, then on to the arrival time.`,hv:nlVis(0,[to,d-to].filter(x=>x>0)),sol:`${to} + ${d-to} = ${d} minutes`}}];
+const NUM=[
+ {id:'nPV',name:'Place value',color:'#2F6FDE',gens:nPV,lv:['First','First','Second','Second','Second','Second'],names:['Reading blocks','Value of a digit','Splitting 4-digit numbers','Biggest number','Rounding to 10 and 100','Tenths and hundredths']},
+ {id:'nAS',name:'Adding & subtracting',color:'#E8831F',gens:nAS,lv:['First','First','First','Second','Second','Second'],names:['Bridging through 10','Adding 2-digit numbers','Subtracting by counting on','Adding 3-digit numbers','Subtracting with exchanging','Missing numbers & problems']},
+ {id:'nMD',name:'Multiplying & dividing',color:'#7B5CD6',gens:nMD,lv:['First','First','First','Second','Second','Second'],names:['Arrays','× and ÷ by 2, 5 and 10','Dividing with arrays','× 10 and × 100','2-digit × 1-digit','Sharing problems']},
+ {id:'nHD',name:'Doubling & halving',color:'#12A39A',gens:nHD,lv:['First','First','First','Second','Second','Second'],names:['Doubling to 20','Halving to 50','Doubling 2-digit numbers','Halving odd tens','Doubling & halving 3-digit','× 4 and × 8 by doubling']},
+ {id:'nFr',name:'Fractions of amounts',color:'#D93F7A',gens:nFr,lv:['First','First','First','Second','Second','Second'],names:['Naming fractions','Half and quarter of','Third, fifth and tenth of','3/4, 2/3 and more','Any fraction of','Fraction problems']},
+ {id:'nMo',name:'Money & change',color:'#C98612',gens:nMo,lv:['First','First','First','Second','Second','Second'],names:['Counting coins','Change from £1','Adding prices','Change from £5 and £10','Buying several','Best buys']},
+ {id:'nTi',name:'Time',color:'#1E8F52',gens:nTi,lv:['First','First','First','Second','Second','Second'],names:["O'clock and half past",'Quarter past and to','5-minute times','24-hour time','Finish times','How long?']}];
+NUM.forEach(t=>{t.group='num';t.levels=t.gens.length;t.steps=t.gens.map((g,i)=>({lv:t.lv[i],name:t.names[i]}));t.gen=l=>t.gens[l-1]();t.school=l=>t.lv[l-1];t.stepName=l=>t.names[l-1]});
+
+const ALL=[...NUM,...B4,...PU,...TOPICS];
 /* ---------- times tables trainer ---------- */
 const TT_N=[2,3,4,5,6,7,8,9,10,11,12];
 const fkey=(a,b)=>a<=b?`${a}-${b}`:`${b}-${a}`;
@@ -624,7 +735,7 @@ async function rqFlush(){if(rqBusy||!RQ.queue.length||inClaude||navigator.onLine
     const ids=new Set(batch.map(r=>r.id));RQ.queue=RQ.queue.filter(r=>!ids.has(r.id));RQ.sent+=batch.length;RQ.lastSent=Date.now();RQ.err='';rqSave();if(RQ.queue.length)setTimeout(rqFlush,800)}
   catch(e){RQ.err=String((e&&e.message)||e).slice(0,140);rqSave()}finally{rqBusy=false}}
 window.addEventListener('online',()=>rqFlush());setInterval(rqFlush,60000);setTimeout(rqFlush,1500);
-const groupName=t=>t.group==='b4'?'Block 4: ':t.group==='pu'?'Power-up: ':'Foundations: ';
+const groupName=t=>t.group==='num'?'Numeracy: ':t.group==='b4'?'Block 4: ':t.group==='pu'?'Power-up: ':'Foundations: ';
 
 let cloud=null,syncTimer=null;
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -654,6 +765,9 @@ function confetti(){if(S.calm)return;const box=document.getElementById('confetti
 function markActive(){const d=today();if(S.lastDay!==d){S.streak=S.lastDay===yesterday()?S.streak+1:1;S.lastDay=d}}
 function checkMission(){const m=mission();if(m.tt&&m.sp&&!m.cheered){m.cheered=true;S.xp+=25;save();setTimeout(()=>{confetti();toast('Mission complete! +25 XP bonus')},300)}}
 function schoolLevel(t){return t.school?t.school(stat(t.id).level):null}
+const lvLabel=t=>{const x=schoolLevel(t);return typeof x==='number'?'Level '+x:x+' level'};
+function recommendedNum(){const order=NUM.map(t=>({t,st:stat(t.id)}));const fresh=order.filter(o=>!o.st.att);if(fresh.length)return fresh[0].t;
+  return order.sort((x,y)=>((x.st.last||'')<(y.st.last||'')?-1:(x.st.last||'')>(y.st.last||'')?1:0)||(x.st.level-y.st.level))[0].t}
 function recommendedB4(){return [...B4].sort((x,y)=>{const a=stat(x.id),b=stat(y.id);return((a.last||'')<(b.last||'')?-1:(a.last||'')>(b.last||'')?1:0)||(a.level-b.level)})[0]}
 
 /* ---------- sprints ---------- */
@@ -686,7 +800,7 @@ function record(ok){const st=stat(SP.tid),t=topicById(SP.tid);st.att++;st.last=t
 function next(){SP.i++;if(SP.i>=SP.n)finish();else{nextQ();render();window.scrollTo(0,0)}}
 function finish(){S.xp+=20;SP.xp+=20;const d=today();markActive();
   if(S.sprintDay!==d){S.sprintDay=d;S.sprintsToday=0}S.sprintsToday++;S.totalSprints++;
-  const t=topicById(SP.topic);if(t&&t.group==='b4')mission().sp=true;save();
+  const t=topicById(SP.topic);if(t&&(t.group==='num'||t.group==='b4'))mission().sp=true;save();
   view='done';render();window.scrollTo(0,0);if(SP.results.filter(r=>r==='ok').length>=3)confetti();checkMission()}
 
 async function explain(){const sample=await samplePromise;if(!sample){aiOff=true;render();return}
@@ -719,23 +833,24 @@ function vSetup(){return `<div class="top"><div class="brand">Maths Sprints</div
   <p class="muted small">Used to make explanations more fun.</p>
   <button class="big" data-act="setupgo">Let’s go</button></div>`}
 function track(t){const st=stat(t.id);let h='<div class="track">';
-  t.steps.forEach((s,i)=>{const n=i+1,cls=n<st.level?'done':n===st.level?'cur':'';h+=`<span class="seg lv${s.lv} ${cls}" title="Level ${s.lv}: ${esc(s.name)}"></span>`});
+  t.steps.forEach((s,i)=>{const n=i+1,cls=n<st.level?'done':n===st.level?'cur':'';h+=`<span class="seg lv${s.lv} ${cls}" title="${typeof s.lv==='number'?'Level '+s.lv:s.lv+' level'}: ${esc(s.name)}"></span>`});
   return h+'</div>'}
-function vHome(){const m=mission(),rec=recommendedB4(),mastered=ttMastered(),checked=ttChecked();
+function vHome(){const m=mission(),rec=recommendedNum(),mastered=ttMastered(),checked=ttChecked();
   const step=(done,num,title,sub,act,btn)=>`<div class="mstep${done?' mdone':''}"><span class="mnum">${done?'✓':num}</span><div class="mtxt"><b>${title}</b><span class="muted small">${sub}</span></div>${done?'':`<button class="mbtn" data-act="${act}">${btn}</button>`}</div>`;
   const allDone=m.tt&&m.sp;
   return topBar()+`<h1>Hi, ${esc(S.name||'there')}</h1>
   <div class="panel hero mission"><div class="mhead"><span class="label">Today’s mission</span>${allDone?'<span class="badge">Complete!</span>':''}</div>
    ${step(m.tt,1,'Times tables warm-up','About 3 minutes','warm','Start')}
-   ${step(m.sp,2,`Block 4 sprint: ${esc(rec.name)}`,`5 questions · Level ${schoolLevel(rec)}`,'start:'+rec.id,'Start')}
+   ${step(m.sp,2,`Numeracy sprint: ${esc(rec.name)}`,`5 questions · ${lvLabel(rec)}`,'start:'+rec.id,'Start')}
    ${allDone?`<p class="mfin">Mission done. Brilliant work! Anything else today is a bonus.</p>`:''}</div>
-  <h2>Road to Level 4</h2><p class="muted small" style="margin-top:-6px">Block 4 topics, matching your class. Fill each bar to reach the level the main class works at.</p>
-  <div class="road">${B4.map(t=>{const st=stat(t.id);return `<button class="rrow" data-act="start:${t.id}" style="--tc:${t.color}"><span class="rname"><span class="dot"></span>${esc(t.name)}</span><span class="rlv">Level ${schoolLevel(t)}</span>${track(t)}<span class="rstep muted small">${esc(t.stepName(st.level))}</span></button>`}).join('')}</div>
-  <div class="legend small muted"><span><i class="lv2"></i>Level 2</span><span><i class="lv3"></i>Level 3</span><span><i class="lv4"></i>Level 4</span></div>
+  <h2>Road to National 3</h2><p class="muted small" style="margin-top:-6px">Numeracy, the skills your teacher wants to build. Each bar goes from First level to Second level.</p>
+  <div class="road">${NUM.map(t=>{const st=stat(t.id);return `<button class="rrow" data-act="start:${t.id}" style="--tc:${t.color}"><span class="rname"><span class="dot"></span>${esc(t.name)}</span><span class="rlv">${st.att?lvLabel(t):'Not started'}</span>${track(t)}<span class="rstep muted small">${esc(t.stepName(st.level))}</span></button>`}).join('')}</div>
+  <div class="legend small muted"><span><i class="lvFirst"></i>First level</span><span><i class="lvSecond"></i>Second level</span></div>
   <h2>Times tables</h2>
   <button class="panel ttcard" data-act="tables">${gridHTML(true)}<div><div class="big-num">${mastered}<span> / 66</span></div><div class="muted small">facts mastered${checked<66?` · ${66-checked} still to check`:''}</div><span class="linkish">Open my grid</span></div></button>
   <h2>Tables power-ups</h2><div class="tiles">${PU.map(t=>tileHTML(t)).join('')}</div>
-  <details class="found"><summary><h2 style="display:inline">Foundations</h2> <span class="muted small">earlier skills that Block 4 builds on</span></summary><div class="tiles" style="margin-top:10px">${TOPICS.map(t=>tileHTML(t)).join('')}</div></details>
+  <details class="found"><summary><h2 style="display:inline">Class topics: Block 4</h2> <span class="muted small">fractions, equations, shapes, Pythagoras (calculator topics are here)</span></summary><div class="tiles" style="margin-top:10px">${B4.map(t=>`<button class="tile" data-act="start:${t.id}" style="--tc:${t.color}"><span class="n">${esc(t.name)}</span><span class="meta"><span class="bar"><i style="width:${stat(t.id).mastery}%"></i></span><span class="lvl">${lvLabel(t)} · ${esc(t.stepName(stat(t.id).level))}</span></span></button>`).join('')}</div></details>
+  <details class="found"><summary><h2 style="display:inline">More practice</h2> <span class="muted small">extra topics</span></summary><div class="tiles" style="margin-top:10px">${TOPICS.map(t=>tileHTML(t)).join('')}</div></details>
   <div class="row" style="margin-top:22px"><button class="ghost" data-act="mixed">Mixed review sprint</button><button class="ghost" data-act="parents">For parents</button><button class="ghost" data-act="settings">Settings</button></div>`}
 function tileHTML(t){const st=stat(t.id);return `<button class="tile" data-act="start:${t.id}" style="--tc:${t.color}"><span class="n">${esc(t.name)}</span><span class="meta"><span class="bar"><i style="width:${st.mastery}%"></i></span><span class="lvl">Level ${st.level} of ${t.levels}</span></span></button>`}
 
@@ -769,7 +884,7 @@ function vWdone(){const gained=ttMastered()-W.startGreen,newly=ttChecked()-W.sta
   <p><b>${W.right}</b> right${W.fast?`, <b>${W.fast}</b> of them lightning fast ⚡`:''}. ${gained>0?`<b>${gained}</b> more fact${gained===1?'':'s'} turned green.`:''}${newly>0?` ${newly} new fact${newly===1?'':'s'} checked.`:''}</p>
   ${(S.tt.focus||[]).length?`<p class="small">Learning now: <b>${S.tt.focus.map(k=>{const [a,b]=k.split('-');return `${a} × ${b}`}).join(', ')}</b>. A fact turns green once you answer it in under 3 seconds, so it’s remembered, not worked out.</p>`:''}
   ${gridHTML(true)}<div class="muted small" style="margin-top:8px">${ttMastered()} of 66 facts mastered</div>
-  <button class="big" data-act="${mission().sp?'home':'start:'+recommendedB4().id}">${mission().sp?'Back to home':'Next: Block 4 sprint'}</button>
+  <button class="big" data-act="${mission().sp?'home':'start:'+recommendedNum().id}">${mission().sp?'Back to home':'Next: numeracy sprint'}</button>
   <div class="row" style="margin-top:12px"><button class="ghost" data-act="tables">See my grid</button><button class="ghost" data-act="home">Home</button></div></div>`}
 
 function answerBox(q){const inp=SP.input;return `<div class="answer" aria-live="polite">${q.prefix?`<span class="fix">${esc(q.prefix)}</span>`:''}<span>${esc(inp)}</span>${SP.phase==='ans'||SP.phase==='retry'?'<span class="caret"></span>':''}${q.suffix?`<span class="fix">${esc(q.suffix)}</span>`:''}</div>`}
@@ -791,13 +906,13 @@ function vSprint(){const q=SP.q,t=topicById(SP.tid),st=stat(SP.tid),answering=SP
   else{body=answerBox(q)+(answering?padHTML(q):'')}
   let fb='';
   if(SP.note)fb+=`<div class="fb hint"><b>Nearly!</b>${esc(SP.note)}</div>`;
-  if(SP.phase==='retry')fb+=`<div class="fb hint"><b>Not quite. Have another go.</b>Hint: ${esc(q.hint)}</div>`;
+  if(SP.phase==='retry')fb+=`<div class="fb hint"><b>Not quite. Have another go.</b>Hint: ${esc(q.hint)}${q.hv?`<div class="visual hv">${q.hv}</div>`:''}</div>`;
   if(SP.phase==='right')fb+=`<div class="fb good"><b>${SP.tries===1?pick(praise)+' +10 XP':'Got it on the second go! +5 XP'}</b>${SP.tries===2||q.type==='approx'?esc(q.sol):''}</div>`;
-  if(SP.phase==='reveal'){fb+=`<div class="fb sol"><b>The answer is ${esc(ansText(q))}</b>${esc(q.sol)}</div>`;
+  if(SP.phase==='reveal'){fb+=`<div class="fb sol"><b>The answer is ${esc(ansText(q))}</b>${esc(q.sol)}${q.hv?`<div class="visual hv">${q.hv}</div>`:''}</div>`;
     if(aiAvailable&&!aiOff){fb+=SP.ai?`<div class="ai" id="aitext">${esc(SP.ai.text)}</div>`:`<button class="linkbtn" data-act="explain">Explain it another way</button>`}}
   const last=SP.i===SP.n-1;
   const act=answering?'':`<button class="big" data-act="next">${last?'Finish sprint':'Next question'}</button>`;
-  const lvTag=t.school?`<span class="lvtag lv${t.school(st.level)}">Level ${t.school(st.level)}</span>`:`<span>Level ${st.level}</span>`;
+  const lvTag=t.school?`<span class="lvtag lv${t.school(st.level)}">${lvLabel(t)}</span>`:`<span>Level ${st.level}</span>`;
   const calcBar=q.calc&&answering?`<div class="calcbar"><span>🧮 Calculator allowed</span><button class="ghost small" data-act="calc">${CALC.open?'Hide calculator':'Open calculator'}</button></div>${CALC.open?calcHTML(q):''}`:'';
   return `<div class="top"><button class="ghost" data-act="stop">Stop</button><div class="chips"><span class="chip">${SP.i+1} of ${SP.n}</span><span class="chip">⭐ ${S.xp}</span></div></div>
   <div class="boxes" aria-label="Sprint progress">${boxes}</div>
@@ -814,21 +929,25 @@ function vDone(){const ok=SP.results.filter(r=>r==='ok').length,stars=ok===5?3:o
   <div class="break"><b>Brain break</b><p id="brk" style="margin:4px 0 8px">${pick(breaks)}</p><button class="ghost" data-act="break">Start 1-minute timer</button></div>
   ${m.tt&&m.sp?`<div class="fb good"><b>Today’s mission is complete.</b>A great place to stop. Come back tomorrow to keep your ${S.streak}-day streak going.</div>`:''}
   ${nextBtn}<div class="row" style="margin-top:12px"><button class="ghost" data-act="home">Home</button></div></div>`}
-function teacherSummary(){const lines=[`Maths Sprints progress for ${S.name||'pupil'} (${today()})`,`Times tables: ${ttMastered()} of 66 facts mastered (2x to 12x), ${ttChecked()} checked.`];
-  const tr=trickiest(8);if(tr.length)lines.push(`Trickiest facts: ${tr.map(k=>k.replace('-',' x ')).join(', ')}`);
-  lines.push('Block 4:');B4.forEach(t=>{const st=stat(t.id);lines.push(st.att?`- ${t.name}: working at Level ${schoolLevel(t)} (${t.stepName(st.level)}), ${Math.round(st.first/st.att*100)}% right first time over ${st.att} questions`:`- ${t.name}: not started yet`)});
-  lines.push(`Sprints completed: ${S.totalSprints}. Current streak: ${S.streak} day(s).`);return lines.join('\n')}
-function vParents(){const rowsB4=B4.map(t=>{const st=stat(t.id);return `<tr><td>${esc(t.name)}</td><td>Level ${schoolLevel(t)}</td><td>${esc(t.stepName(st.level))}</td><td>${st.att?Math.round(st.first/st.att*100)+'%':'–'}</td><td>${st.last||'–'}</td></tr>`}).join('');
+function numLine(t){const st=stat(t.id);return st.att?`- ${t.name}: ${lvLabel(t)} (${t.stepName(st.level)}), ${Math.round(st.first/st.att*100)}% right first time over ${st.att} question${st.att===1?'':'s'}`:`- ${t.name}: not started yet`}
+function teacherSummary(){const nm=S.name||'Murray',lines=[`Home maths practice: ${nm} (${today()})`,'',`Times tables: ${ttMastered()} of 66 facts known by heart (answered in under 3 seconds), ${ttChecked()} checked so far.`];
+  const tr=trickiest(8);if(tr.length)lines.push(`Still learning: ${tr.map(k=>k.replace('-',' x ')).join(', ')}`);
+  if((S.tt.focus||[]).length)lines.push(`Focus facts this week: ${S.tt.focus.map(k=>k.replace('-',' x ')).join(', ')}`);
+  lines.push('','Numeracy (practised with number lines, blocks and arrays; no calculator):');NUM.forEach(t=>lines.push(numLine(t)));
+  const b=B4.filter(t=>stat(t.id).att);if(b.length){lines.push('','Class topics (Block 4):');b.forEach(t=>lines.push(numLine(t)))}
+  lines.push('',`Sessions: ${S.tt.sessions} times-table warm-up${S.tt.sessions===1?'':'s'} and ${S.totalSprints} sprint${S.totalSprints===1?'':'s'}. Current streak: ${S.streak} day(s).`);return lines.join('\n')}
+function vParents(){const row=t=>{const st=stat(t.id);return `<tr><td>${esc(t.name)}</td><td>${st.att?lvLabel(t):'–'}</td><td>${esc(t.stepName(st.level))}</td><td>${st.att?Math.round(st.first/st.att*100)+'%':'–'}</td><td>${st.last||'–'}</td></tr>`},rowsNum=NUM.map(row).join(''),rowsB4=B4.map(row).join('');
   const other=[...PU,...TOPICS].filter(t=>stat(t.id).att>0).map(t=>{const st=stat(t.id);return `<tr><td>${esc(t.name)}</td><td>${st.level} of ${t.levels}</td><td>${Math.round(st.first/st.att*100)}%</td><td>${st.last}</td></tr>`}).join('');
   const tr=trickiest(8),am=avgMs();
   return topBar('<button class="ghost" data-act="home">Back</button>')+`<h1>For parents</h1><p>${S.totalSprints} sprint${S.totalSprints===1?'':'s'} and ${S.tt.sessions} warm-up${S.tt.sessions===1?'':'s'} completed. ${S.streak}-day streak, ${S.xp} XP.</p>
   <h2>Times tables</h2><div class="panel"><div class="pt">${gridHTML(true)}<div><p><b>${ttMastered()} of 66</b> facts mastered, ${ttChecked()} checked.</p>${am?`<p>Average answer time: <b>${(am/1000).toFixed(1)} s</b>. Under 3 seconds means a fact is automatic.</p>`:''}${tr.length?`<p>Trickiest right now: ${tr.map(k=>k.replace('-',' × ')).join(', ')}</p>`:''}</div></div></div>
-  <h2>Block 4 (school levels)</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>Current step</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${rowsB4}</tbody></table></div></div>
+  <h2>Numeracy: Road to National 3</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>Current step</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${rowsNum}</tbody></table></div></div>
+  <h2>Class topics: Block 4</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>Current step</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${rowsB4}</tbody></table></div></div>
   ${other?`<h2>Power-ups and foundations</h2><div class="panel"><div class="tablewrap"><table><thead><tr><th>Topic</th><th>Level</th><th>First-try</th><th>Last done</th></tr></thead><tbody>${other}</tbody></table></div></div>`:''}
-  <h2>Summary for his teacher</h2><textarea id="sumtxt" readonly rows="9">${esc(teacherSummary())}</textarea><button class="ghost" data-act="copysum">Copy summary</button>
+  <h2>Summary for his teacher</h2><textarea id="sumtxt" readonly rows="16">${esc(teacherSummary())}</textarea><button class="ghost" data-act="copysum">Copy summary</button>
   <h2>How it works</h2>
-  <p>The daily mission is a times-tables warm-up (about 20 quick facts) and one 5-question Block 4 sprint. Weak tables facts come back daily; secure ones less often, so practice goes where it’s needed.</p>
-  <p>Block 4 topics follow the school’s list and levels (2, 3 and 4). Three right first time in a row moves him up a step; needing the answer shown twice in a row moves him down. In his first few questions on a topic he moves up faster, so he isn’t stuck on work that’s too easy.</p>
+  <p>Following the school’s advice (Dec 2026), the focus is numeracy towards National 3, taught with number lines, blocks and arrays rather than a calculator. The daily mission is a times-tables warm-up (learn 2–3 facts, then about 20 quick questions) and one 5-question numeracy sprint. Block 4 class topics are still there as extra practice. Weak tables facts come back daily; secure ones less often, so practice goes where it’s needed.</p>
+  <p>Numeracy topics run from late First level to Second level; Block 4 topics follow the school’s list and levels (2, 3 and 4). Three right first time in a row moves him up a step; needing the answer shown twice in a row moves him down. In his first few questions on a topic he moves up faster, so he isn’t stuck on work that’s too easy.</p>
   <p>Circles and Pythagoras use π = 3.14 and have a built-in calculator with a “Show me the buttons” guide that teaches the key presses, including square and square root.</p>
   <p class="muted small">Progress is saved in this browser${cloud?' and synced to the Claude account in use':''}. ${inClaude?'Answers are not sent to the family Google Sheet from this Claude version.':`Answers sent to the family Google Sheet: ${RQ.sent}${RQ.queue.length?`, ${RQ.queue.length} waiting to send`:''}${RQ.lastSent?` (last sent ${new Date(RQ.lastSent).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})})`:''}.${RQ.err?` Last attempt failed: ${esc(RQ.err)}.`:''}`}</p>
   <div class="row" style="margin-top:14px"><button class="ghost" data-act="home">Back</button><button class="ghost" data-act="reset" style="color:var(--miss)">${resetArmed?'Click again to erase all progress':'Reset progress'}</button></div>`}
